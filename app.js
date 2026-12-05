@@ -525,7 +525,6 @@ function calcStats(state){
       t.push(line);
     });
     if(r.rest.length)t.push('休み：'+r.rest.map(nm).join('、'));
-    t.push(SHARE_URL);
     return t.join('\n');
   }
   function qrData(){
