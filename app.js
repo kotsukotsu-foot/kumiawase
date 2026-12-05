@@ -97,7 +97,9 @@ function generateRound(state,mode,rounds,rnd,opt){
     for(ii=0;ii<a.length;ii++)for(jj=0;jj<b.length;jj++){
       x=byId[a[ii]];y=byId[b[jj]];kk=pkey(x.id,y.id);
       if(st.avoidTeam&&x.team&&x.team===y.team)c+=1000;
-      c+=(H.opp[kk]||0)*60+(H.lastOpp[kk]?80:0);
+      var nOpp=H.opp[kk]||0;
+      if(a.length===1)c+=nOpp*nOpp*400+(H.lastOpp[kk]?300:0);
+      else c+=nOpp*60+(H.lastOpp[kk]?80:0);
     }
     if(a.length===2){[a,b].forEach(function(sd){
       var p=byId[sd[0]],q=byId[sd[1]],key=pkey(p.id,q.id);
