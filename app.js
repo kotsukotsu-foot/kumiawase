@@ -527,7 +527,7 @@ function calcStats(state){
       +'<text x="'+(W-8)+'" y="'+(py(r.sa)-6)+'" class="ga" text-anchor="end">'+r.sa+'</text><text x="'+(W-8)+'" y="'+(py(r.sb)+14)+'" class="gb" text-anchor="end">'+r.sb+'</text></svg></div>';
   }
   function flowHtml(mt){
-    var st=state.settings,ss=sheetState(mt,st),s='<div class="flowwrap"><div class="legend"><span class="ka">■ '+sideName(mt.a)+'</span><span class="kb">■ '+sideName(mt.b)+'</span></div>';
+    var st=state.settings,ss=sheetState(mt,st),s='<div class="flowwrap">'+(ss.res.some(function(r){return r.seq.length;})?'<button type="button" class="btn primary" data-act="flow-share">画像にして送る（LINEなど）</button>':'')+'<div class="legend"><span class="ka">■ '+sideName(mt.a)+'</span><span class="kb">■ '+sideName(mt.b)+'</span></div>';
     if(!ss.res.some(function(r){return r.seq.length;}))return s+'<p class="empty">まだ得点の記録がありません。</p></div>';
     ss.res.forEach(function(r,gi){
       if(!r.seq.length)return;
@@ -543,6 +543,67 @@ function calcStats(state){
       s+='<div class="tw"><table class="fg"><tbody>'+row('a')+row('b')+'</tbody></table></div>';
     });
     return s+'<p class="small muted">表の色付きのマスはサーブ側です。</p></div>';
+  }
+  function plain(ids){return ids.map(function(id){return byId[id]?byId[id].name:'—';}).join('・');}
+  function flowCanvas(mt,ri,mi){
+    var st=state.settings,ss=sheetState(mt,st),games=ss.res.filter(function(r){return r.seq.length;});
+    var W=1080,M=40,F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
+    var CA='#0d6b4c',CB='#c2650a',INK='#16241d',MUT='#5d6f66',LINE='#d5ddd7',SOFT='#dcefe6';
+    var PER=24,CW=36,NW=W-2*M-PER*CW,CH=300;
+    var gH=function(r){return 60+40+CH+30+Math.ceil((r.seq.length+1)/PER)*(2*40+14)+30;};
+    var H=200;games.forEach(function(r){H+=gH(r);});H+=60;
+    var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
+    c.fillStyle='#ffffff';c.fillRect(0,0,W,H);c.textBaseline='alphabetic';
+    var txt=function(t,x,y,size,col,wt,al){c.font=(wt||400)+' '+size+'px '+F;c.fillStyle=col||INK;c.textAlign=al||'left';c.fillText(t,x,y);};
+    var fit=function(t,max,size,wt){c.font=(wt||400)+' '+size+'px '+F;while(t.length>1&&c.measureText(t).width>max)t=t.slice(0,-2)+'…';return t;};
+    txt(state.name+'　第'+(ri+1)+'ラウンド　コート'+(mi+1),M,60,26,MUT);
+    var na=plain(mt.a),nb=plain(mt.b);
+    txt(fit(na,W/2-M-80,40,700),M,120,40,CA,700);
+    txt(ss.wa+' - '+ss.wb,W/2,120,44,INK,700,'center');
+    txt(fit(nb,W/2-M-80,40,700),W-M,120,40,CB,700,'right');
+    txt(st.points+'点'+(st.deuce===false?'':'・延長あり')+'　'+games.map(function(r){return r.sa+'-'+r.sb;}).join('　'),W/2,165,26,MUT,400,'center');
+    var y=200;
+    games.forEach(function(r,gi){
+      c.fillStyle=LINE;c.fillRect(M,y,W-2*M,2);
+      var k=runStats(r.seq);
+      txt('第'+(gi+1)+'ゲーム　'+r.sa+' - '+r.sb+(r.over?'　'+plain(mt[r.over])+'の勝ち':'　途中'),M,y+48,32,INK,700);
+      var xx=M,seg=function(t,col,wt){c.font=(wt||400)+' 24px '+F;c.fillStyle=col;c.textAlign='left';c.fillText(t,xx,y+88);xx+=c.measureText(t).width;};
+      seg('最大連続得点 ',MUT);seg(k.run.a+'点',CA,700);seg('／',MUT);seg(k.run.b+'点',CB,700);seg('　同点 '+k.ties+'回　逆転 '+k.changes+'回',MUT);
+      var top=y+110,bot=top+CH-30,left=M+40,right=W-M-50,n=r.seq.length,mx=Math.max(r.sa,r.sb,1);
+      var px=function(i){return left+i*(right-left)/n;},py=function(v){return bot-v*(bot-top)/mx;};
+      var step=mx>16?5:mx>8?2:1;
+      for(var v=0;v<=mx;v+=step){c.strokeStyle=LINE;c.lineWidth=1;c.beginPath();c.moveTo(left,py(v));c.lineTo(right,py(v));c.stroke();txt(String(v),left-10,py(v)+8,20,MUT,400,'right');}
+      [['a',CA],['b',CB]].forEach(function(sd){
+        c.strokeStyle=sd[1];c.lineWidth=5;c.lineJoin='round';c.beginPath();c.moveTo(px(0),py(0));
+        r.seq.forEach(function(x,i){c.lineTo(px(i+1),py(sd[0]==='a'?x.sa:x.sb));});c.stroke();
+      });
+      var ea=py(r.sa),eb=py(r.sb);if(Math.abs(ea-eb)<26){if(r.sa>=r.sb)eb=ea+26;else ea=eb+26;}
+      txt(String(r.sa),right+8,ea+8,26,CA,700);txt(String(r.sb),right+8,eb+8,26,CB,700);
+      var gy=top+CH;
+      var cells=[{a:'0',b:'0',srv:(mt.sheet.g[ss.res.indexOf(r)].first||'a')}].concat(r.seq.map(function(x){return {a:x.w==='a'?String(x.sa):'',b:x.w==='b'?String(x.sb):'',srv:x.srv};}));
+      for(var s=0;s<cells.length;s+=PER){
+        var chunk=cells.slice(s,s+PER);
+        [['a',na,CA],['b',nb,CB]].forEach(function(row,ri2){
+          var yy=gy+ri2*40;
+          txt(fit(row[1],NW-12,22,700),M,yy+28,22,row[2],700);
+          chunk.forEach(function(cl,ci){
+            var x=M+NW+ci*CW;
+            if(cl.srv===row[0]){c.fillStyle=SOFT;c.fillRect(x,yy,CW,40);}
+            c.strokeStyle=LINE;c.lineWidth=1;c.strokeRect(x+0.5,yy+0.5,CW,40);
+            if(cl[row[0]])txt(cl[row[0]],x+CW/2,yy+29,22,INK,700,'center');
+          });
+        });
+        gy+=2*40+14;
+      }
+      y+=gH(r);
+    });
+    txt('色付きのマスはサーブ側　／　練習会 組み合わせ表',W/2,H-24,20,MUT,400,'center');
+    return cv;
+  }
+  function saveBlob(blob,fn){
+    var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    flash='画像を保存しました。写真やファイルからLINEに送れます。';
   }
   function setWake(on){
     try{
@@ -737,6 +798,18 @@ function calcStats(state){
       };
       if(!has&&(mt.scores||[]).length){confirmDo('1点ずつの記録を始める','この試合には入力済みの点数があります。1点ずつの記録を始めると、入力済みの点数は記録の結果で置き換わります。','記録を始める',open);return;}
       open();
+    },
+    'flow-share':function(){
+      var m=ui.modal,mt=sheetMatch(),cv=flowCanvas(mt,m.r,m.m),ss=sheetState(mt,state.settings);
+      var text='【'+state.name+'】第'+(m.r+1)+'ラウンド コート'+(m.m+1)+'\n'+plain(mt.a)+' '+ss.wa+'-'+ss.wb+' '+plain(mt.b)+'（'+ss.res.filter(function(r){return r.seq.length;}).map(function(r){return r.sa+'-'+r.sb;}).join(', ')+'）';
+      var fn='flow_R'+(m.r+1)+'_C'+(m.m+1)+'.png';
+      cv.toBlob(function(blob){
+        if(!blob){flash='画像を作れませんでした。';render();return;}
+        var file=null;try{file=new File([blob],fn,{type:'image/png'});}catch(e){}
+        if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+          navigator.share({files:[file],text:text}).catch(function(e){if(e&&e.name!=='AbortError'){saveBlob(blob,fn);}});
+        }else saveBlob(blob,fn);
+      },'image/png');
     },
     'sheet-close':function(){ui.modal=null;setWake(false);render();},
     'sheet-view':function(el){ui.modal.view=el.dataset.v;render();},
