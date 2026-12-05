@@ -214,6 +214,57 @@ function calcTeams(state){
   });});
   return Object.keys(t).map(function(k){return t[k];}).sort(function(x,y){return (y.mp?y.w/y.mp:-1)-(x.mp?x.w/x.mp:-1)||y.w-x.w||x.team.localeCompare(y.team,'ja');});
 }
+var CAP={8:11,11:15,15:21,21:30,30:40};
+function capOf(st){var T=+st.points||15;return st.deuce===false?T:(CAP[T]||T+9);}
+function gameWinner(sa,sb,st){
+  var T=+st.points||15,C=capOf(st);
+  function w(s,o){return s>=T&&(st.deuce===false||s-o>=2||s>=C);}
+  return w(sa,sb)?'a':w(sb,sa)?'b':'';
+}
+function replayGame(m,g,st){
+  var dbl=m.a.length===2;
+  function other(side,id){var t=m[side];return t[0]===id?t[1]:t[0];}
+  var rt={a:m.a.indexOf(g.ra)>=0?g.ra:m.a[0],b:m.b.indexOf(g.rb)>=0?g.rb:m.b[0]};
+  var srv=g.first==='b'?'b':'a',sa=0,sb=0,seq=[],over='';
+  function cur(){
+    var sc=srv==='a'?sa:sb,even=sc%2===0,rcv=srv==='a'?'b':'a';
+    return {srv:srv,court:even?'R':'L',
+      server:dbl?(even?rt[srv]:other(srv,rt[srv])):m[srv][0],
+      receiver:dbl?(even?rt[rcv]:other(rcv,rt[rcv])):m[rcv][0]};
+  }
+  var p=g.p||'';
+  for(var i=0;i<p.length;i++){
+    var c=cur(),w=p.charAt(i);
+    if(w==='a')sa++;else sb++;
+    if(dbl&&w===srv)rt[srv]=other(srv,rt[srv]);
+    srv=w;
+    seq.push({w:w,sa:sa,sb:sb,srv:c.srv,server:c.server});
+    over=gameWinner(sa,sb,st);if(over)break;
+  }
+  var c2=cur();
+  return {sa:sa,sb:sb,seq:seq,over:over,srv:c2.srv,server:c2.server,receiver:c2.receiver,court:c2.court};
+}
+function sheetState(m,st){
+  var gs=(m.sheet&&m.sheet.g)||[],res=gs.map(function(g){return replayGame(m,g,st);});
+  var wa=0,wb=0,need=Math.floor((+st.games||3)/2)+1;
+  res.forEach(function(r){if(r.over==='a')wa++;if(r.over==='b')wb++;});
+  return {res:res,wa:wa,wb:wb,need:need,done:wa>=need||wb>=need||(res.length>=(+st.games||3)&&res.length&&res[res.length-1].over!=='')};
+}
+function sheetToScores(m,st){
+  return ((m.sheet&&m.sheet.g)||[]).map(function(g){var r=replayGame(m,g,st);return (g.p||'').length?[r.sa,r.sb]:null;}).filter(function(x){return x;});
+}
+function runStats(seq){
+  var best={a:0,b:0},run=0,last='',ties=0,leads=0,lead='';
+  seq.forEach(function(x){
+    if(x.w===last)run++;else{run=1;last=x.w;}
+    if(run>best[x.w])best[x.w]=run;
+    if(x.sa===x.sb)ties++;
+    var l=x.sa>x.sb?'a':x.sb>x.sa?'b':'';
+    if(l&&lead&&l!==lead)leads++;
+    if(l)lead=l;
+  });
+  return {run:best,ties:ties,changes:leads};
+}
 function matchRes(m){
   var r={ga:0,gb:0,pa:0,pb:0,any:false,w:''};
   (m.scores||[]).forEach(function(g){
@@ -257,6 +308,8 @@ function calcStats(state){
   var ui={tab:'rounds',mode:'D',batch:1,ignorePref:false,addEv:'any',modal:null,pick:null,addTeam:'',addLevel:'C',addGender:'',addRef:'L'};
   if(state.settings.useRef===undefined){state.settings.useRef=true;state.settings.lines=1;}
   if(!state.settings.sCourts)state.settings.sCourts=1;
+  if(state.settings.deuce===undefined)state.settings.deuce=true;
+  var wakeLock=null;
   var downloads=null;
   function curIdx(){var n=state.rounds.length;if(!n)return 0;var c=state.cur==null?n-1:state.cur;return Math.max(0,Math.min(n-1,c));}
   var byId={};
@@ -298,7 +351,8 @@ function calcStats(state){
       else if(state.settings.useRef&&label!=='past')rf='<div class="refs"><span class="lab">審判</span><span class="muted">休みの人で足りません（対戦者同士で）</span></div>';
       s+='<div class="match"><div class="court"><small>コート</small><b>'+(mi+1)+'</b>'+(r.mode==='X'?'<em class="kind k'+(m.a.length===1?'S':'D')+'">'+(m.a.length===1?'単':'複')+'</em>':'')+'</div>'
         +'<div class="side'+(res.w==='a'?' win':'')+'">'+m.a.map(pk).join('')+'</div>'+sc
-        +'<div class="side right'+(res.w==='b'?' win':'')+'">'+m.b.map(pk).join('')+'</div>'+rf+'</div>';
+        +'<div class="side right'+(res.w==='b'?' win':'')+'">'+m.b.map(pk).join('')+'</div>'+rf
+        +'<div class="mact"><button type="button" class="btn sheetbtn" data-act="sheet" data-r="'+ri+'" data-m="'+mi+'">'+sheetLabel(m)+'</button></div></div>';
     });
     if(r.rest.length)s+='<div class="rest"><span class="lab">休み</span>'+r.rest.map(pk).join('')+'</div>';
     if(label==='cur'&&canEdit&&!latest)s+='<button type="button" class="btn primary" style="margin-top:10px;width:100%" data-act="next">第'+(ri+2)+'ラウンドへ進む</button>';
@@ -401,8 +455,9 @@ function calcStats(state){
     return '<section class="card"><h2>練習会</h2>'
       +'<div class="set"><div><b>練習会の名前</b></div><input class="in" data-set="name" value="'+esc(state.name)+'" maxlength="30" aria-label="練習会の名前"></div>'
       +'<div class="set"><div><b>コート数</b></div><input class="in" type="number" min="1" max="30" inputmode="numeric" data-set="courts" value="'+st.courts+'" aria-label="コート数"></div>'
-      +'<div class="set"><div><b>1ゲームの点数</b><p>点数入力の目安として表示します。</p></div><input class="in" type="number" min="1" max="30" inputmode="numeric" data-set="points" value="'+st.points+'" aria-label="1ゲームの点数"></div>'
-      +'<div class="set"><div><b>ゲーム数</b><p>1試合で入力できるゲーム数です。</p></div><input class="in" type="number" min="1" max="5" inputmode="numeric" data-set="games" value="'+st.games+'" aria-label="ゲーム数"></div></section>'
+      +'<div class="set"><div><b>1ゲームの点数</b><p>スコア記録で、何点でゲーム終了にするかに使います。</p></div><select class="in" data-set="points" aria-label="1ゲームの点数">'+[8,11,15,21,30].map(function(v){return '<option value="'+v+'"'+(+st.points===v?' selected':'')+'>'+v+'点</option>';}).join('')+(([8,11,15,21,30].indexOf(+st.points)<0)?'<option value="'+st.points+'" selected>'+st.points+'点</option>':'')+'</select></div>'
+      +tog('deuce','延長（デュース）','オンのとき、'+(+st.points-1)+'対'+(+st.points-1)+'からは2点差がつくまで続けます。'+capOf(Object.assign({},st,{deuce:true}))+'点を先に取った側が勝ちです。','切替')
+      +'<div class="set"><div><b>ゲーム数</b><p>1試合のゲーム数です。スコア記録では、過半数を先に取った側が勝ちです（3ゲームなら2ゲーム先取）。</p></div><input class="in" type="number" min="1" max="5" inputmode="numeric" data-set="games" value="'+st.games+'" aria-label="ゲーム数"></div></section>'
       +'<section class="card"><h2>組み合わせの条件</h2>'
       +fixedRow('休みの回数を揃える','待ち回数が偏らないように配分します。')
       +fixedRow('対戦相手の被りを避ける','同じ相手と続けて当たらないようにします。')
@@ -417,8 +472,87 @@ function calcStats(state){
       +'<section class="card"><h2>データ</h2><div class="set"><div><b>データの書き出し・読み込み</b><p>データはこの端末のブラウザにだけ保存されます。機種変更や別の端末に移すとき、念のための控えに使います。</p></div><div class="row"><button type="button" class="btn" data-act="backup">書き出す</button><button type="button" class="btn" data-act="restore">読み込む</button><input type="file" id="restore-file" accept=".json,application/json" hidden></div></div><div class="set"><div><b>対戦をすべて消す</b><p>名簿は残し、ラウンドと点数だけ消します。</p></div><button type="button" class="btn danger" data-act="reset-rounds">対戦を消す</button></div>'
       +'<div class="set"><div><b>名簿も含めてすべて消す</b><p>次の練習会を一から始めるときに使います。</p></div><button type="button" class="btn danger" data-act="reset-all">すべて消す</button></div></section>';
   }
+  function sideName(ids){return ids.map(function(id){return byId[id]?esc(byId[id].name):'—';}).join('・');}
+  function pname(id){return byId[id]?esc(byId[id].name):'—';}
+  function sheetLabel(m){
+    if(!m.sheet||!sheetToScores(m,state.settings).length)return 'スコアをつける';
+    return sheetState(m,state.settings).done?'ゲームの流れを見る':'スコアの続き';
+  }
+  function sheetMatch(){return state.rounds[ui.modal.r].matches[ui.modal.m];}
+  function curGame(mt){var g=mt.sheet.g;return g[g.length-1];}
+  function sheetHtml(m){
+    var mt=state.rounds[m.r].matches[m.m],st=state.settings,ss=sheetState(mt,st),gi=mt.sheet.g.length-1,g=curGame(mt),r=ss.res[gi];
+    var head='<div class="sc-top"><button type="button" class="btn" data-act="sheet-close">閉じる</button><div class="sc-title">第'+(m.r+1)+'ラウンド コート'+(m.m+1)+'<b>第'+(gi+1)+'ゲーム</b><span>'+st.points+'点'+(st.deuce===false?'':'・延長あり')+'</span></div>'
+      +'<button type="button" class="btn" data-act="sheet-view" data-v="'+(m.view==='flow'?'score':'flow')+'">'+(m.view==='flow'?'記録に戻る':'流れ')+'</button></div>';
+    if(m.view==='flow')return head+flowHtml(mt);
+    var L=m.swap?'b':'a',R=m.swap?'a':'b';
+    if(!g.set){
+      var dbl=mt.a.length===2,f=g.first||'a',rv=f==='a'?'b':'a';
+      var opt=function(side,act,val){return mt[side].map(function(id){return '<button type="button" class="chip'+(val===id?' on':'')+'" data-act="'+act+'" data-id="'+id+'">'+pname(id)+'</button>';}).join('');};
+      return head+'<div class="sc-setup"><h3>第'+(gi+1)+'ゲームの準備</h3>'
+        +'<p class="small muted">'+(gi>0?'前のゲームに勝った側が最初にサーブします。':'じゃんけん等で決めた、最初にサーブする側を選んでください。')+'</p>'
+        +'<div class="lab">最初にサーブする側</div><div class="row">'+['a','b'].map(function(sd){return '<button type="button" class="chip big'+(f===sd?' on':'')+'" data-act="set-first" data-v="'+sd+'">'+sideName(mt[sd])+'</button>';}).join('')+'</div>'
+        +(dbl?'<div class="lab">サーブする人</div><div class="row">'+opt(f,'set-srv',f==='a'?g.ra:g.rb)+'</div><div class="lab">レシーブする人</div><div class="row">'+opt(rv,'set-rcv',rv==='a'?g.ra:g.rb)+'</div>':'')
+        +'<button type="button" class="btn primary big" data-act="game-start">第'+(gi+1)+'ゲーム開始</button>'
+        +(gi>0?'<button type="button" class="btn" data-act="pt-undo">前のゲームの最後の1点を取り消す</button>':'')+'</div>';
+    }
+    var panel=function(sd){
+      var sc=sd==='a'?r.sa:r.sb,serving=!r.over&&r.srv===sd;
+      return '<button type="button" class="sc-side'+(serving?' srv':'')+(r.over===sd?' won':'')+'" data-act="pt" data-w="'+sd+'"'+(r.over?' disabled':'')+'>'
+        +'<span class="sc-names">'+sideName(mt[sd])+'</span><span class="sc-num">'+sc+'</span>'
+        +'<span class="sc-badge">'+(r.over===sd?'ゲーム獲得':serving?'サーブ（'+(r.court==='R'?'右':'左')+'）':'')+'</span></button>';
+    };
+    var tally='<div class="sc-tally">ゲーム <b>'+(L==='a'?ss.wa:ss.wb)+' - '+(L==='a'?ss.wb:ss.wa)+'</b></div>';
+    var info=r.over?'':'<div class="sc-info">サーブ <b>'+pname(r.server)+'</b>（'+(r.court==='R'?'右':'左')+'から）→ レシーブ <b>'+pname(r.receiver)+'</b></div>';
+    var last=r.seq.slice(-12).map(function(x){return '<span class="dot d'+(x.w===L?'L':'R')+'">'+(x.w==='a'?x.sa:x.sb)+'</span>';}).join('');
+    var endBox='';
+    if(r.over){
+      endBox='<div class="sc-end"><b>第'+(gi+1)+'ゲーム '+sideName(mt[r.over])+' の勝ち（'+r.sa+'-'+r.sb+'）</b>';
+      if(ss.done)endBox+='<p>試合終了です（ゲーム '+ss.wa+'-'+ss.wb+'）。結果は対戦表と成績に反映しました。</p><div class="row"><button type="button" class="btn primary" data-act="sheet-view" data-v="flow">ゲームの流れを見る</button>'+(mt.sheet.g.length<(+st.games||3)?'<button type="button" class="btn" data-act="game-next">第'+(gi+2)+'ゲームも行う</button>':'')+'</div>';
+      else endBox+='<div class="row"><button type="button" class="btn primary" data-act="game-next">第'+(gi+2)+'ゲームへ</button></div>';
+      endBox+='</div>';
+    }
+    return head+tally+'<div class="sc-board">'+panel(L)+panel(R)+'</div>'+info+endBox
+      +'<div class="sc-last" aria-label="直近の得点">'+last+'</div>'
+      +'<div class="sc-acts"><button type="button" class="btn" data-act="pt-undo"'+(r.seq.length||gi>0?'':' disabled')+'>1点取り消す</button><button type="button" class="btn" data-act="sheet-swap">左右を入れ替える</button></div>';
+  }
+  function chartSvg(r,mt){
+    var n=r.seq.length;if(!n)return '';
+    var mx=Math.max(r.sa,r.sb,1),W=Math.max(300,n*12+40),H=150,px=function(i){return 30+i*(W-40)/n;},py=function(v){return H-20-v*(H-34)/mx;};
+    var pa='30,'+py(0),pb='30,'+py(0);
+    r.seq.forEach(function(x,i){pa+=' '+px(i+1).toFixed(1)+','+py(x.sa).toFixed(1);pb+=' '+px(i+1).toFixed(1)+','+py(x.sb).toFixed(1);});
+    var grid='';for(var v=0;v<=mx;v+=(mx>16?5:mx>8?2:1)){grid+='<line x1="30" x2="'+(W-10)+'" y1="'+py(v)+'" y2="'+py(v)+'" class="gl"/><text x="24" y="'+(py(v)+4)+'" class="gt" text-anchor="end">'+v+'</text>';}
+    return '<div class="tw"><svg class="flow" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="得点の推移">'+grid
+      +'<polyline points="'+pa+'" class="la"/><polyline points="'+pb+'" class="lb"/>'
+      +'<text x="'+(W-8)+'" y="'+(py(r.sa)-6)+'" class="ga" text-anchor="end">'+r.sa+'</text><text x="'+(W-8)+'" y="'+(py(r.sb)+14)+'" class="gb" text-anchor="end">'+r.sb+'</text></svg></div>';
+  }
+  function flowHtml(mt){
+    var st=state.settings,ss=sheetState(mt,st),s='<div class="flowwrap"><div class="legend"><span class="ka">■ '+sideName(mt.a)+'</span><span class="kb">■ '+sideName(mt.b)+'</span></div>';
+    if(!ss.res.some(function(r){return r.seq.length;}))return s+'<p class="empty">まだ得点の記録がありません。</p></div>';
+    ss.res.forEach(function(r,gi){
+      if(!r.seq.length)return;
+      var k=runStats(r.seq);
+      s+='<section class="fgame"><h3>第'+(gi+1)+'ゲーム　'+r.sa+' - '+r.sb+(r.over?'　<span class="muted small">'+sideName(mt[r.over])+'の勝ち</span>':'　<span class="muted small">途中</span>')+'</h3>'
+        +'<p class="small muted">最大連続得点　'+sideName(mt.a)+' '+k.run.a+'点／'+sideName(mt.b)+' '+k.run.b+'点　・同点 '+k.ties+'回　・逆転 '+k.changes+'回</p>'
+        +chartSvg(r,mt);
+      var row=function(sd){
+        var c='<tr><th class="l">'+sideName(mt[sd])+'</th><td class="z'+(mt.sheet.g[gi].first===sd||(!mt.sheet.g[gi].first&&sd==='a')?' sv':'')+'">0</td>';
+        r.seq.forEach(function(x){c+='<td class="'+(x.srv===sd?'sv':'')+'">'+(x.w===sd?(sd==='a'?x.sa:x.sb):'')+'</td>';});
+        return c+'</tr>';
+      };
+      s+='<div class="tw"><table class="fg"><tbody>'+row('a')+row('b')+'</tbody></table></div>';
+    });
+    return s+'<p class="small muted">表の色付きのマスはサーブ側です。</p></div>';
+  }
+  function setWake(on){
+    try{
+      if(on&&!wakeLock&&navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l;},function(){});
+      if(!on&&wakeLock){wakeLock.release();wakeLock=null;}
+    }catch(e){}
+  }
   function modalHtml(){
     var m=ui.modal;if(!m)return '';
+    if(m.type==='sheet')return '<div class="ov fullov"><div class="dlg full" role="dialog" aria-modal="true" aria-label="スコア記録">'+sheetHtml(m)+'</div></div>';
     var s='<div class="ov" data-act="ov"><div class="dlg" role="dialog" aria-modal="true">';
     if(m.type==='confirm'){
       s+='<h3>'+esc(m.title)+'</h3><p style="margin:0">'+esc(m.msg)+'</p><div class="acts"><button type="button" class="btn" data-act="close">やめる</button><button type="button" class="btn primary" data-act="ok">'+esc(m.ok||'実行する')+'</button></div>';
@@ -444,6 +578,7 @@ function calcStats(state){
         var sc=(mt.scores||[])[g]||[null,null];
         s+='<div class="game"><span class="small">第'+(g+1)+'ゲーム</span><input class="in" id="g'+g+'a" type="number" min="0" max="99" inputmode="numeric" value="'+(sc[0]==null?'':sc[0])+'" aria-label="第'+(g+1)+'ゲーム 左の点数"><span class="muted">-</span><input class="in" id="g'+g+'b" type="number" min="0" max="99" inputmode="numeric" value="'+(sc[1]==null?'':sc[1])+'" aria-label="第'+(g+1)+'ゲーム 右の点数"></div>';
       }
+      if(mt.sheet&&sheetToScores(mt,st).length)s+='<p class="note" style="margin:0">この試合には1点ずつの記録があります。ここで保存すると、その記録（ゲームの流れ）は消えます。</p>';
       s+='<p class="small muted" style="margin:0">'+st.points+'点 × '+st.games+'ゲーム。行わなかったゲームは空欄のままにします。</p><div class="acts"><button type="button" class="btn" data-act="close">やめる</button><button type="button" class="btn primary" data-act="score-save">保存</button></div>';
     }else if(m.type==='edit'){
       var p=byId[m.id];
@@ -589,9 +724,46 @@ function calcStats(state){
         else sc.push([Math.max(0,parseInt(a||'0',10)||0),Math.max(0,parseInt(b||'0',10)||0)]);
       }
       while(sc.length&&sc[sc.length-1]===null)sc.pop();
-      state.rounds[m.r].matches[m.m].scores=sc;ui.modal=null;commit();
+      var mt=state.rounds[m.r].matches[m.m];mt.scores=sc;delete mt.sheet;ui.modal=null;commit();
     },
     close:function(){ui.modal=null;render();},
+    sheet:function(el){
+      var r=+el.dataset.r,mi=+el.dataset.m,mt=state.rounds[r].matches[mi];
+      var has=mt.sheet&&sheetToScores(mt,state.settings).length;
+      var open=function(){
+        if(!mt.sheet)mt.sheet={g:[{first:'a',ra:mt.a[0],rb:mt.b[0],p:'',set:false}]};
+        ui.modal={type:'sheet',r:r,m:mi,view:has&&sheetState(mt,state.settings).done?'flow':'score',swap:false};
+        setWake(true);commit();
+      };
+      if(!has&&(mt.scores||[]).length){confirmDo('1点ずつの記録を始める','この試合には入力済みの点数があります。1点ずつの記録を始めると、入力済みの点数は記録の結果で置き換わります。','記録を始める',open);return;}
+      open();
+    },
+    'sheet-close':function(){ui.modal=null;setWake(false);render();},
+    'sheet-view':function(el){ui.modal.view=el.dataset.v;render();},
+    'sheet-swap':function(){ui.modal.swap=!ui.modal.swap;render();},
+    'set-first':function(el){var g=curGame(sheetMatch());g.first=el.dataset.v;render();},
+    'set-srv':function(el){var mt=sheetMatch(),g=curGame(mt);if(mt.a.indexOf(el.dataset.id)>=0)g.ra=el.dataset.id;else g.rb=el.dataset.id;render();},
+    'set-rcv':function(el){var mt=sheetMatch(),g=curGame(mt);if(mt.a.indexOf(el.dataset.id)>=0)g.ra=el.dataset.id;else g.rb=el.dataset.id;render();},
+    'game-start':function(){var g=curGame(sheetMatch());g.set=true;commit();},
+    pt:function(el){
+      var mt=sheetMatch(),st=state.settings,g=curGame(mt);
+      if(replayGame(mt,g,st).over)return;
+      g.p=(g.p||'')+el.dataset.w;
+      try{if(navigator.vibrate)navigator.vibrate(15);}catch(e){}
+      mt.scores=sheetToScores(mt,st);commit();
+    },
+    'pt-undo':function(){
+      var mt=sheetMatch(),st=state.settings,gs=mt.sheet.g,g=gs[gs.length-1];
+      if(!(g.p||'').length&&gs.length>1){gs.pop();g=gs[gs.length-1];}
+      if((g.p||'').length){g.p=g.p.slice(0,-1);g.set=true;}
+      mt.scores=sheetToScores(mt,st);commit();
+    },
+    'game-next':function(){
+      var mt=sheetMatch(),st=state.settings,last=replayGame(mt,curGame(mt),st);
+      var f=last.over||'a';
+      mt.sheet.g.push({first:f,ra:mt.a[0],rb:mt.b[0],p:'',set:false});
+      ui.modal.swap=!ui.modal.swap;commit();
+    },
     ov:function(el,e){if(e.target===el){ui.modal=null;render();}},
     ok:function(){var fn=ui.modal.fn;ui.modal=null;fn();},
     active:function(el){var p=byId[el.dataset.id];p.active=el.checked;if(p.active)p.base=avgBase()-((calcHistory(state.rounds).rest[p.id])||0);commit();},
@@ -710,7 +882,8 @@ function calcStats(state){
     if(addPlayer(document.getElementById('a-name').value,ui.addTeam,ui.addLevel,ui.addGender,ui.addRef,ui.addEv))commit();else render();
     var f=document.getElementById('a-name');if(f)f.focus();
   });
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.modal){ui.modal=null;render();}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.modal){ui.modal=null;setWake(false);render();}});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ui.modal&&ui.modal.type==='sheet'){wakeLock=null;setWake(true);}});
   render();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
