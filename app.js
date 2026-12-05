@@ -883,10 +883,11 @@ function calcStats(state){
       state.players=state.players.filter(function(q){return q.id!==id;});ui.modal=null;commit();
     },
     bulk:function(){
-      var lines=document.getElementById('bulk').value.split(/\r?\n/),n=0;
+      var lines=document.getElementById('bulk').value.split(/\r?\n/),n=0,skipped=0;
       lines.forEach(function(line){
         var c=line.split(/[,\t、，]/).map(function(x){return x.trim();});
         if(!c[0])return;
+        if(/^(名前|氏名|選手名|名|name)$/i.test(c[0])||c[2]==='レベル'){skipped++;return;}
         var lv=(c[2]||'').toUpperCase().replace(/[Ａ-Ｅ]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);});
         var g=/^(男|M|m)/.test(c[3]||'')?'M':/^(女|F|f)/.test(c[3]||'')?'F':'';
         var rf=/主審/.test(c[4]||'')?'U':/なし|不可|×|無/.test(c[4]||'')?'N':'L';
@@ -894,7 +895,7 @@ function calcStats(state){
         var ct=/小/.test(c[6]||'')?'E':/一般|社会|大人|コーチ|大学|高校/.test(c[6]||'')?'G':'J';
         if(addPlayer(c[0],c[1],lv,g,rf,ev,ct))n++;
       });
-      if(n){flash=n+'人を登録しました。';commit();}else{flash=flash||'登録できる行がありませんでした。';render();}
+      if(n){flash=n+'人を登録しました。'+(skipped?'（見出しの行は読み飛ばしました）':'');commit();}else{flash=flash||'登録できる行がありませんでした。';render();}
     },
     'clear-sample':function(){state.players=[];state.rounds=[];state.cur=0;state.sample=false;state.seq=0;genMsg='';ui.tab='players';ss('bdm-tab','players');commit();},
     'reset-rounds':function(){confirmDo('対戦をすべて消す','全ラウンドの組み合わせと点数を消します。名簿は残ります。','消す',function(){state.rounds=[];state.cur=0;state.players.forEach(function(p){p.base=0;});genMsg='';commit();});},
