@@ -1,4 +1,4 @@
-var SAMPLE={"v":1,"rev":0,"seq":14,"name":"練習会","sample":true,"cur":0,"updated":0,"settings":{"courts":3,"points":15,"games":3,"avoidTeam":true,"avoidPair":true,"useLevel":true,"useGender":false,"eAs":"A","pairTeam":"any","useRef":true,"lines":1,"sCourts":1},"players":[{"id":"p1","name":"青木 蓮","team":"東クラブ","level":"A","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p2","name":"石井 結衣","team":"東クラブ","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p3","name":"上田 陽向","team":"東クラブ","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p4","name":"遠藤 さくら","team":"東クラブ","level":"D","gender":"F","ref":"N","ev":"D","active":true,"partner":"","base":0},{"id":"p5","name":"岡本 大和","team":"西ジュニア","level":"A","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p6","name":"加藤 美月","team":"西ジュニア","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p7","name":"木村 颯","team":"西ジュニア","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p8","name":"工藤 ひなた","team":"西ジュニア","level":"C","gender":"F","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p9","name":"小林 樹","team":"南BC","level":"B","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p10","name":"斎藤 葵","team":"南BC","level":"C","gender":"F","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p11","name":"清水 悠真","team":"南BC","level":"D","gender":"M","ref":"N","ev":"any","active":true,"partner":"","base":0},{"id":"p12","name":"鈴木 凛","team":"北スポ少","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p13","name":"高橋 湊","team":"北スポ少","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p14","name":"田中コーチ","team":"北スポ少","level":"E","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0}],"rounds":[{"mode":"D","matches":[{"a":["p2","p1"],"b":["p5","p14"],"scores":[[15,11],[12,15],[15,13]],"ump":"p9","lines":[]},{"a":["p13","p12"],"b":["p7","p10"],"scores":[],"ump":"p6","lines":[]},{"a":["p8","p11"],"b":["p3","p4"],"scores":[],"ump":"","lines":[]}],"rest":["p6","p9"]}]};
+var SAMPLE={"v":1,"rev":0,"seq":14,"name":"練習会","sample":true,"cur":0,"updated":0,"settings":{"courts":3,"points":15,"games":3,"avoidTeam":true,"avoidPair":true,"useLevel":true,"useGender":false,"eAs":"A","pairTeam":"any","useRef":true,"lines":1,"sCourts":1},"players":[{"id":"p1","name":"青木 蓮","team":"東クラブ","level":"A","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p2","name":"石井 結衣","team":"東クラブ","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p3","name":"上田 陽向","team":"東クラブ","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p4","name":"遠藤 さくら","team":"東クラブ","level":"D","gender":"F","ref":"N","ev":"D","active":true,"partner":"","base":0},{"id":"p5","name":"岡本 大和","team":"西ジュニア","level":"A","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p6","name":"加藤 美月","team":"西ジュニア","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p7","name":"木村 颯","team":"西ジュニア","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p8","name":"工藤 ひなた","team":"西ジュニア","level":"C","gender":"F","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p9","name":"小林 樹","team":"南BC","level":"B","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p10","name":"斎藤 葵","team":"南BC","level":"C","gender":"F","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p11","name":"清水 悠真","team":"南BC","level":"D","gender":"M","ref":"N","ev":"any","active":true,"partner":"","base":0},{"id":"p12","name":"鈴木 凛","team":"北スポ少","level":"B","gender":"F","ref":"U","ev":"any","active":true,"partner":"","base":0},{"id":"p13","name":"高橋 湊","team":"北スポ少","level":"C","gender":"M","ref":"L","ev":"any","active":true,"partner":"","base":0},{"id":"p14","name":"田中コーチ","team":"北スポ少","level":"E","gender":"M","ref":"U","ev":"any","active":true,"partner":"","base":0}],"rounds":[{"mode":"D","matches":[{"a":["p1","p2"],"b":["p5","p14"],"scores":[[15,11],[12,15],[15,13]],"ump":"p9","lines":[]},{"a":["p12","p7"],"b":["p3","p10"],"scores":[],"ump":"p6","lines":[]},{"a":["p8","p4"],"b":["p11","p13"],"scores":[],"ump":"","lines":[]}],"rest":["p6","p9"]}]};
 /*PURE-START*/
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var PAGE_TITLE='バドミントン練習会 組み合わせ表';
@@ -12,7 +12,13 @@ function buildDoc(state,css,app){
 var LEVELS=['A','B','C','D','E'];
 var LEVEL_NOTE={A:'県上位',B:'県ベスト8相当',C:'県2・3回戦相当',D:'県1回戦・初心者',E:'コーチ・社会人'};
 var MAX_PLAYERS=120;
-function lvVal(p,st){var m={A:4,B:3,C:2,D:1};var l=p.level==='E'?(st.eAs||'A'):p.level;return m[l]||2;}
+var CAT_NOTE={E:'小学生',J:'中学生',G:'一般'},CATS=['E','J','G'];
+var LV_DEF={E:{A:7,B:6,C:4,D:2},J:{A:9,B:8,C:7,D:5},G:{A:9,B:8,C:7,D:5}};
+function lvTable(st){var t=st.lvTable||{},o={};CATS.forEach(function(c){o[c]={};['A','B','C','D'].forEach(function(l){var v=t[c]&&+t[c][l];o[c][l]=v>=1&&v<=10?v:LV_DEF[c][l];});});return o;}
+function catOf(p){return p.cat==='E'||p.cat==='G'?p.cat:'J';}
+function lvPts(p,st){var t=lvTable(st);if(p.level==='E')return t.J[st.eAs||'A'];return t[catOf(p)][p.level]||5;}
+function lvVal(p,st){return lvPts(p,st)/2;}
+function catClash(x,y){var a=catOf(x),b=catOf(y);return a!==b&&a!=='G'&&b!=='G';}
 function pkey(a,b){return a<b?a+'|'+b:b+'|'+a;}
 function shuffle(arr,rnd){for(var i=arr.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
 function seeded(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -97,6 +103,7 @@ function generateRound(state,mode,rounds,rnd,opt){
     for(ii=0;ii<a.length;ii++)for(jj=0;jj<b.length;jj++){
       x=byId[a[ii]];y=byId[b[jj]];kk=pkey(x.id,y.id);
       if(st.avoidTeam&&x.team&&x.team===y.team)c+=1000;
+      if(st.sepCat&&catClash(x,y))c+=1000;
       var nOpp=H.opp[kk]||0;
       if(a.length===1)c+=nOpp*nOpp*400+(H.lastOpp[kk]?300:0);
       else c+=nOpp*60+(H.lastOpp[kk]?80:0);
@@ -105,6 +112,7 @@ function generateRound(state,mode,rounds,rnd,opt){
       var p=byId[sd[0]],q=byId[sd[1]],key=pkey(p.id,q.id);
       if(fixedSet[key])return;
       if(st.avoidPair)c+=(H.par[key]||0)*120;
+      if(st.sepCat&&catClash(p,q))c+=1000;
       var same=p.team&&p.team===q.team;
       if(st.pairTeam==='same'&&!same)c+=300;
       if(st.pairTeam==='diff'&&same)c+=300;
@@ -305,7 +313,7 @@ function calcStats(state){
   function loadState(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.players&&s.rounds&&s.settings)return s;}catch(e){}return JSON.parse(JSON.stringify(SAMPLE));}
   var state=loadState();
   var canEdit=true,saveErr=false,flash='',genMsg='';
-  var ui={tab:'rounds',mode:'D',batch:1,ignorePref:false,addEv:'any',modal:null,pick:null,addTeam:'',addLevel:'C',addGender:'',addRef:'L'};
+  var ui={addCat:'J',tab:'rounds',mode:'D',batch:1,ignorePref:false,addEv:'any',modal:null,pick:null,addTeam:'',addLevel:'C',addGender:'',addRef:'L'};
   if(state.settings.useRef===undefined){state.settings.useRef=true;state.settings.lines=1;}
   if(!state.settings.sCourts)state.settings.sCourts=1;
   if(state.settings.deuce===undefined)state.settings.deuce=true;
@@ -390,7 +398,7 @@ function calcStats(state){
     var s=sampleBanner(),n=state.players.length,actN=state.players.filter(function(p){return p.active;}).length;
     var cnt={};state.players.forEach(function(p){cnt[p.level]=(cnt[p.level]||0)+1;});
     s+='<section class="card"><div class="row"><h2 class="grow">参加者 '+n+'人<span class="muted small">（参加中 '+actN+'人）</span></h2></div><div class="lvsum" style="margin-top:8px">'
-      +LEVELS.map(function(l){return '<span>'+lvChip(l)+LEVEL_NOTE[l]+' <b>'+(cnt[l]||0)+'</b></span>';}).join('')+'</div></section>';
+      +LEVELS.map(function(l){return '<span>'+lvChip(l)+LEVEL_NOTE[l]+' <b>'+(cnt[l]||0)+'</b></span>';}).join('')+'</div><div class="lvsum" style="margin-top:6px">'+CATS.map(function(c){return '<span class="pt cat c'+c+'">'+CAT_NOTE[c]+'</span><b>'+state.players.filter(function(p){return catOf(p)===c;}).length+'</b>';}).join('　')+'</div></section>';
     if(canEdit){
       s+='<section class="card"><form class="form" data-form="add">'
         +'<input class="in" id="a-name" placeholder="名前" maxlength="20" autocomplete="off" aria-label="名前">'
@@ -398,10 +406,11 @@ function calcStats(state){
         +'<select class="in" id="a-level" aria-label="レベル">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(ui.addLevel===l?' selected':'')+'>'+l+'</option>';}).join('')+'</select>'
         +'<select class="in" id="a-gender" aria-label="性別"><option value="">性別</option><option value="M"'+(ui.addGender==='M'?' selected':'')+'>男</option><option value="F"'+(ui.addGender==='F'?' selected':'')+'>女</option></select>'
         +'<select class="in" id="a-ref" aria-label="審判">'+['U','L','N'].map(function(v){return '<option value="'+v+'"'+(ui.addRef===v?' selected':'')+'>'+REF_NOTE[v]+'</option>';}).join('')+'</select>'
+        +'<select class="in" id="a-cat" aria-label="区分">'+CATS.map(function(v){return '<option value="'+v+'"'+(ui.addCat===v?' selected':'')+'>区分：'+CAT_NOTE[v]+'</option>';}).join('')+'</select>'
         +'<select class="in" id="a-ev" aria-label="種目">'+['any','D','S'].map(function(v){return '<option value="'+v+'"'+(ui.addEv===v?' selected':'')+'>'+(v==='any'?'種目：どちらも':EV_NOTE[v])+'</option>';}).join('')+'</select>'
         +'<button class="btn primary" type="submit">追加</button></form>'
         +'<datalist id="teamlist">'+teams().map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'
-        +'<details style="margin-top:10px"><summary>まとめて貼り付けて登録</summary><p class="small muted">1行に1人。「名前,チーム,レベル,性別,審判,種目」の順（レベルは A〜E、性別は 男/女、審判は 主審/線審/なし、種目は ダブルス/シングルス/空欄。チーム以降は省略可で、審判を省くと「線審のみ」、種目を省くと「どちらも」になります）。表計算からの貼り付けもそのまま使えます。</p>'
+        +'<details style="margin-top:10px"><summary>まとめて貼り付けて登録</summary><p class="small muted">1行に1人。「名前,チーム,レベル,性別,審判,種目,区分」の順（レベルは A〜E、性別は 男/女、審判は 主審/線審/なし、種目は ダブルス/シングルス/空欄、区分は 小学生/中学生/一般。チーム以降は省略可で、審判を省くと「線審のみ」、種目を省くと「どちらも」、区分を省くと「中学生」になります）。表計算からの貼り付けもそのまま使えます。</p>'
         +'<textarea class="in" id="bulk" placeholder="山田 太郎,東クラブ,B,男,主審&#10;佐藤 花,西ジュニア,C,女,線審,ダブルス"></textarea><div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="bulk">まとめて登録</button></div></details></section>';
     }
     if(!n)return s+'<p class="empty">参加者がまだいません。</p>';
@@ -411,7 +420,7 @@ function calcStats(state){
       s+='<div class="team-h">'+esc(t)+'（'+groups[t].length+'人）</div>';
       groups[t].forEach(function(p){
         var par=p.partner&&byId[p.partner]?'<span class="badge">固定ペア：'+esc(byId[p.partner].name)+'</span>':'';
-        s+='<div class="prow'+(p.active?'':' off')+'"><div class="grow"><span class="pl"><span class="pn">'+esc(p.name)+'</span>'+lvChip(p.level)+(p.gender?'<span class="pt">'+(p.gender==='M'?'男':'女')+'</span>':'')+((p.ref||'L')!=='L'?'<span class="pt">'+REF_NOTE[p.ref]+'</span>':'')+(p.ev==='D'||p.ev==='S'?'<span class="badge ev">'+EV_NOTE[p.ev]+'</span>':'')+'</span>'+par+'</div>'
+        s+='<div class="prow'+(p.active?'':' off')+'"><div class="grow"><span class="pl"><span class="pn">'+esc(p.name)+'</span>'+lvChip(p.level)+'<span class="pt cat c'+catOf(p)+'">'+CAT_NOTE[catOf(p)]+'</span>'+(p.gender?'<span class="pt">'+(p.gender==='M'?'男':'女')+'</span>':'')+((p.ref||'L')!=='L'?'<span class="pt">'+REF_NOTE[p.ref]+'</span>':'')+(p.ev==='D'||p.ev==='S'?'<span class="badge ev">'+EV_NOTE[p.ev]+'</span>':'')+'</span>'+par+'</div>'
           +(canEdit?'<label class="sw"><input type="checkbox" data-act="active" data-id="'+p.id+'"'+(p.active?' checked':'')+'>参加中</label><button type="button" class="btn" data-act="edit" data-id="'+p.id+'">編集</button>':(p.active?'':'<span class="small muted">不参加</span>'))+'</div>';
       });
     });
@@ -450,6 +459,16 @@ function calcStats(state){
   }
   function fixedRow(title,desc){return '<div class="set"><div><b>'+title+'</b><span class="badge">常時</span><p>'+desc+'</p></div></div>';}
   function sel(key,opts){return '<select class="in" data-set="'+key+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(state.settings[key])===String(o[0])?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
+  function lvTableHtml(){
+    var st=state.settings,t=lvTable(st);
+    var s='<section class="card"><h2>レベルの換算（区分ごとの強さ）</h2><p class="small muted" style="margin:6px 0 10px">同じCでも小学生と中学生では強さが違うため、区分ごとにA〜Dを1〜10の点数に置き換えて組みます。数字が近い人同士が当たりやすくなります（「レベルを考慮」がオンのとき）。</p><div class="tw"><table class="lvt"><thead><tr><th class="l">区分</th>'+['A','B','C','D'].map(function(l){return '<th>'+lvChip(l)+'</th>';}).join('')+'</tr></thead><tbody>';
+    CATS.forEach(function(c){
+      s+='<tr><th class="l">'+CAT_NOTE[c]+'</th>'+['A','B','C','D'].map(function(l){return '<td><input class="in" type="number" min="1" max="10" inputmode="numeric" data-lt="'+c+'-'+l+'" value="'+t[c][l]+'" aria-label="'+CAT_NOTE[c]+'の'+l+'の点数"></td>';}).join('')+'</tr>';
+    });
+    s+='</tbody></table></div><div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="lt-reset">初期値に戻す</button></div>';
+    s+=tog('sepCat','小学生と中学生を同じ試合に入れない','対戦相手にもペアにもしません。一般（コーチなど）はどちらとも組みます。人数の都合で避けきれないときだけ混ざります。','切替');
+    return s+'</section>';
+  }
   function viewSettings(){
     var st=state.settings;
     return '<section class="card"><h2>練習会</h2>'
@@ -467,8 +486,9 @@ function calcStats(state){
       +tog('useGender','男女・ミックスを考慮','両サイドの男女構成を揃えます。性別を登録した人だけ対象です。','切替')
       +tog('useRef','審判を休みの人から割り当てる','主審は「主審可」の人から、線審は「審判なし」以外の人から、担当回数が偏らないように選びます。','切替')
       +'<div class="set"><div><b>1コートあたりの線審</b><p>休みの人が足りないコートは空欄になります。</p></div>'+sel('lines',[['0','なし'],['1','1人'],['2','2人']])+'</div>'
-      +'<div class="set"><div><b>Eレベルの強さの扱い</b><p>コーチ・社会人をどのレベル相当として組むか。</p></div>'+sel('eAs',[['A','A相当'],['B','B相当'],['C','C相当'],['D','D相当']])+'</div>'
+      +'<div class="set"><div><b>Eレベルの強さの扱い</b><p>コーチ・社会人（E）を、中学生のどのレベルと同じ強さとして組むか。</p></div>'+sel('eAs',[['A','中A相当'],['B','中B相当'],['C','中C相当'],['D','中D相当']])+'</div>'
       +'<div class="set"><div><b>ダブルスのペアの組み方</b><p>固定ペアは参加者の「編集」で設定します。</p></div>'+sel('pairTeam',[['any','指定なし'],['same','同チームで組む'],['diff','別チームと組む']])+'</div></section>'
+      +lvTableHtml()
       +'<section class="card"><h2>データ</h2><div class="set"><div><b>データの書き出し・読み込み</b><p>データはこの端末のブラウザにだけ保存されます。機種変更や別の端末に移すとき、念のための控えに使います。</p></div><div class="row"><button type="button" class="btn" data-act="backup">書き出す</button><button type="button" class="btn" data-act="restore">読み込む</button><input type="file" id="restore-file" accept=".json,application/json" hidden></div></div><div class="set"><div><b>対戦をすべて消す</b><p>名簿は残し、ラウンドと点数だけ消します。</p></div><button type="button" class="btn danger" data-act="reset-rounds">対戦を消す</button></div>'
       +'<div class="set"><div><b>名簿も含めてすべて消す</b><p>次の練習会を一から始めるときに使います。</p></div><button type="button" class="btn danger" data-act="reset-all">すべて消す</button></div></section>';
   }
@@ -648,6 +668,7 @@ function calcStats(state){
         +'<label class="f">チーム<input class="in" id="e-team" maxlength="20" list="teamlist2" value="'+esc(p.team||'')+'"></label><datalist id="teamlist2">'+teams().map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'
         +'<div class="grow2"><label class="f">レベル<select class="in" id="e-level">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(p.level===l?' selected':'')+'>'+l+'　'+LEVEL_NOTE[l]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">性別<select class="in" id="e-gender"><option value="">未設定</option><option value="M"'+(p.gender==='M'?' selected':'')+'>男</option><option value="F"'+(p.gender==='F'?' selected':'')+'>女</option></select></label></div>'
+        +'<label class="f">区分<select class="in" id="e-cat">'+CATS.map(function(v){return '<option value="'+v+'"'+(catOf(p)===v?' selected':'')+'>'+CAT_NOTE[v]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">種目<select class="in" id="e-ev">'+['any','D','S'].map(function(v){return '<option value="'+v+'"'+((p.ev||'any')===v?' selected':'')+'>'+EV_NOTE[v]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">審判<select class="in" id="e-ref">'+['U','L','N'].map(function(v){return '<option value="'+v+'"'+((p.ref||'L')===v?' selected':'')+'>'+REF_NOTE[v]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">固定ペア（ダブルスで常に組む相手）<select class="in" id="e-partner"><option value="">なし</option>'+cands.map(function(q){return '<option value="'+q.id+'"'+(p.partner===q.id?' selected':'')+'>'+esc(q.name)+(q.team?'（'+esc(q.team)+'）':'')+'</option>';}).join('')+'</select></label>'
@@ -678,10 +699,10 @@ function calcStats(state){
     act.forEach(function(p){s+=(H.rest[p.id]||0)+(p.base||0);});
     return Math.round(s/act.length);
   }
-  function addPlayer(name,team,level,gender,ref,ev){
+  function addPlayer(name,team,level,gender,ref,ev,cat){
     name=(name||'').trim();if(!name)return false;
     if(state.players.length>=MAX_PLAYERS){flash='登録できるのは'+MAX_PLAYERS+'人までです。';return false;}
-    state.players.push({id:newId(),name:name.slice(0,20),team:(team||'').trim().slice(0,20),level:LEVELS.indexOf(level)>=0?level:'C',gender:gender==='M'||gender==='F'?gender:'',ref:REF_NOTE[ref]?ref:'L',ev:ev==='D'||ev==='S'?ev:'any',active:true,partner:'',base:avgBase()});
+    state.players.push({id:newId(),name:name.slice(0,20),team:(team||'').trim().slice(0,20),level:LEVELS.indexOf(level)>=0?level:'C',gender:gender==='M'||gender==='F'?gender:'',ref:REF_NOTE[ref]?ref:'L',ev:ev==='D'||ev==='S'?ev:'any',cat:cat==='E'||cat==='G'?cat:'J',active:true,partner:'',base:avgBase()});
     return true;
   }
   function inHistory(id){return state.rounds.some(function(r){return r.rest.indexOf(id)>=0||r.matches.some(function(m){return m.a.indexOf(id)>=0||m.b.indexOf(id)>=0;});});}
@@ -817,6 +838,7 @@ function calcStats(state){
     'set-first':function(el){var g=curGame(sheetMatch());g.first=el.dataset.v;render();},
     'set-srv':function(el){var mt=sheetMatch(),g=curGame(mt);if(mt.a.indexOf(el.dataset.id)>=0)g.ra=el.dataset.id;else g.rb=el.dataset.id;render();},
     'set-rcv':function(el){var mt=sheetMatch(),g=curGame(mt);if(mt.a.indexOf(el.dataset.id)>=0)g.ra=el.dataset.id;else g.rb=el.dataset.id;render();},
+    'lt-reset':function(){delete state.settings.lvTable;commit();},
     'game-start':function(){var g=curGame(sheetMatch());g.set=true;commit();},
     pt:function(el){
       var mt=sheetMatch(),st=state.settings,g=curGame(mt);
@@ -845,7 +867,7 @@ function calcStats(state){
       var p=byId[ui.modal.id],name=document.getElementById('e-name').value.trim();
       if(name)p.name=name.slice(0,20);
       p.team=document.getElementById('e-team').value.trim().slice(0,20);
-      p.level=document.getElementById('e-level').value;p.gender=document.getElementById('e-gender').value;p.ref=document.getElementById('e-ref').value;p.ev=document.getElementById('e-ev').value;
+      p.level=document.getElementById('e-level').value;p.gender=document.getElementById('e-gender').value;p.ref=document.getElementById('e-ref').value;p.ev=document.getElementById('e-ev').value;p.cat=document.getElementById('e-cat').value;
       var np=document.getElementById('e-partner').value;
       if(np!==(p.partner||'')){
         if(p.partner&&byId[p.partner])byId[p.partner].partner='';
@@ -869,7 +891,8 @@ function calcStats(state){
         var g=/^(男|M|m)/.test(c[3]||'')?'M':/^(女|F|f)/.test(c[3]||'')?'F':'';
         var rf=/主審/.test(c[4]||'')?'U':/なし|不可|×|無/.test(c[4]||'')?'N':'L';
         var ev=/ダブ|複|^D/i.test(c[5]||'')?'D':/シン|単|^S/i.test(c[5]||'')?'S':'any';
-        if(addPlayer(c[0],c[1],lv,g,rf,ev))n++;
+        var ct=/小/.test(c[6]||'')?'E':/一般|社会|大人|コーチ|大学|高校/.test(c[6]||'')?'G':'J';
+        if(addPlayer(c[0],c[1],lv,g,rf,ev,ct))n++;
       });
       if(n){flash=n+'人を登録しました。';commit();}else{flash=flash||'登録できる行がありませんでした。';render();}
     },
@@ -939,6 +962,10 @@ function calcStats(state){
       rd.readAsText(f);el.value='';return;
     }
     if(el.dataset.act==='active'){acts.active(el);return;}
+    if(el.dataset.lt){
+      var pr=el.dataset.lt.split('-'),v=parseInt(el.value,10),tb=lvTable(state.settings);
+      if(isNaN(v))v=tb[pr[0]][pr[1]];tb[pr[0]][pr[1]]=Math.min(10,Math.max(1,v));state.settings.lvTable=tb;commit();return;
+    }
     var k=el.dataset.set;if(!k)return;
     var st=state.settings,lim={courts:[1,30],points:[1,30],games:[1,5]};
     if(k==='name')state.name=el.value.trim().slice(0,30)||'練習会';
@@ -951,8 +978,8 @@ function calcStats(state){
     e.preventDefault();
     if(e.target.dataset.form!=='add')return;
     flash='';
-    ui.addTeam=document.getElementById('a-team').value;ui.addLevel=document.getElementById('a-level').value;ui.addGender=document.getElementById('a-gender').value;ui.addRef=document.getElementById('a-ref').value;ui.addEv=document.getElementById('a-ev').value;
-    if(addPlayer(document.getElementById('a-name').value,ui.addTeam,ui.addLevel,ui.addGender,ui.addRef,ui.addEv))commit();else render();
+    ui.addTeam=document.getElementById('a-team').value;ui.addLevel=document.getElementById('a-level').value;ui.addGender=document.getElementById('a-gender').value;ui.addRef=document.getElementById('a-ref').value;ui.addEv=document.getElementById('a-ev').value;ui.addCat=document.getElementById('a-cat').value;
+    if(addPlayer(document.getElementById('a-name').value,ui.addTeam,ui.addLevel,ui.addGender,ui.addRef,ui.addEv,ui.addCat))commit();else render();
     var f=document.getElementById('a-name');if(f)f.focus();
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.modal){ui.modal=null;setWake(false);render();}});
