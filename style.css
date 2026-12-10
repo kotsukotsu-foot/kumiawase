@@ -218,3 +218,13 @@ table.lvt input{width:58px;text-align:center;font-family:var(--font-num);font-si
 .pt.cat.cE{background:var(--warn-soft);color:var(--warn)}
 .pt.cat.cJ{background:var(--accent-soft);color:var(--accent)}
 .pt.cat.cG{background:var(--line);color:var(--ink)}
+
+/* ラウンドへ移動（スマホで目的のラウンドを探しやすく） */
+.rjump{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;overflow-x:auto;background:var(--bg);padding:8px 0;margin:0 0 8px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.rjump .small{white-space:nowrap;margin-right:2px}
+.rjump .chip{min-width:38px;min-height:36px;padding:4px 10px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-weight:700;flex:0 0 auto}
+.rjump .chip.now{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.rjump .chip.wait{border-color:var(--accent)}
+.card.round{scroll-margin-top:64px}
+.pt.cat.cE1,.pt.cat.cE2,.pt.cat.cE3{background:var(--warn-soft);color:var(--warn)}
+@media print{.rjump{display:none!important}}
