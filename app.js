@@ -624,7 +624,7 @@ function calcStats(state){
       +'<div class="set"><div><b>名前の出し方</b><p>「苗字 名前」とスペースで区切って登録すると、苗字だけを出します。同じチームに同じ苗字がいるときは、名前の1文字目を添えます。スペースのない名前はそのまま出ます。</p></div><select class="in" data-pub="nameMode" aria-label="名前の出し方"><option value="sur"'+(pub.nameMode!=='full'?' selected':'')+'>苗字＋チーム</option><option value="full"'+(pub.nameMode==='full'?' selected':'')+'>登録した名前のまま</option></select></div>'
       +'<div class="set"><div><b>自動で公開</b><p>オンのとき、組み合わせや点数を変えると数秒後に自動で公開します。</p></div><label class="sw"><input type="checkbox" data-pub="auto"'+(pub.auto?' checked':'')+'>切替</label></div>'
       +'<div class="set"><div><b>公開先</b><p>ふだんは変えなくて大丈夫です。</p></div><input class="in" data-pub="url" value="'+esc(pub.url)+'" aria-label="公開先"></div>'
-      +'<div class="row"><button type="button" class="btn primary" data-act="pub">いま公開する</button><button type="button" class="btn" data-act="pubqr">見る用のQR</button><button type="button" class="btn danger" data-act="pubclear">見る用ページを空にする</button></div>'
+      +'<div class="row"><button type="button" class="btn primary" data-act="pub">いま公開する</button><button type="button" class="btn" data-act="pubqr">見る用・コート係用のQR</button><button type="button" class="btn danger" data-act="pubclear">見る用ページを空にする</button></div>'
       +'<p id="pubst" class="small '+(pubStat.state==='err'?'pub-err':'muted')+'" style="margin:8px 0 0">'+esc(pubStText())+'</p>'
       +'<p class="small muted" style="margin:6px 0 0">練習会が終わったら「見る用ページを空にする」を押してください。</p></section>'
       +lvTableHtml()
