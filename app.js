@@ -538,7 +538,7 @@ function calcStats(state){
         +'<select class="in" id="a-ev" aria-label="種目">'+['any','D','S'].map(function(v){return '<option value="'+v+'"'+(ui.addEv===v?' selected':'')+'>'+(v==='any'?'種目：どちらも':EV_NOTE[v])+'</option>';}).join('')+'</select>'
         +'<button class="btn primary" type="submit">追加</button></form>'
         +'<datalist id="teamlist">'+teams().map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'
-        +'<details style="margin-top:10px"><summary>まとめて貼り付けて登録</summary><p class="small muted">1行に1人。「名前,チーム,レベル,性別,審判,種目,区分」の順（レベルは A〜E、性別は 男/女、審判は 主審/線審/なし、種目は ダブルス/シングルス/空欄、区分は 小1-2/小3-4/小5-6/中学生/一般（「小4」などの学年でも可。学年のない「小学生」は小5-6になります）。チーム以降は省略可で、審判を省くと「線審のみ」、種目を省くと「どちらも」、区分を省くと「中学生」になります）。表計算からの貼り付けもそのまま使えます。</p>'
+        +'<details style="margin-top:10px"><summary>まとめて貼り付けて登録</summary><p class="small muted">1行に1人。「名前,チーム,レベル,性別,審判,種目,区分,固定ペアの相手」の順（レベルは A〜E・初、性別は 男/女、審判は 主審/線審/なし、種目は ダブルス/シングルス/空欄、区分は 小1-2/小3-4/小5-6/中学生/一般（「小4」などの学年でも可。学年のない「小学生」は小5-6になります）。チーム以降は省略可で、審判を省くと「線審のみ」、種目を省くと「どちらも」、区分を省くと「中学生」になります。固定ペアの相手は名前を書くと、その人とダブルスで必ず組みます）。表計算からの貼り付けもそのまま使えます。</p>'
         +'<textarea class="in" id="bulk" placeholder="山田 太郎,東クラブ,B,男,主審&#10;佐藤 花,西ジュニア,C,女,線審,ダブルス"></textarea><div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="bulk">まとめて登録</button></div></details></section>';
     }
     if(!n)return s+'<p class="empty">参加者がまだいません。</p>';
@@ -853,6 +853,21 @@ function calcStats(state){
     state.players.push({id:newId(),name:name.slice(0,20),team:(team||'').trim().slice(0,20),level:LEVELS.indexOf(level)>=0?level:'C',gender:gender==='M'||gender==='F'?gender:'',ref:REF_NOTE[ref]?ref:'L',ev:ev==='D'||ev==='S'?ev:'any',cat:normCat(cat),active:true,partner:'',base:avgBase()});
     return true;
   }
+  function linkPartners(pend){
+    var key=function(n){return String(n||'').replace(/[\s\u3000]+/g,'');},ok=0,ng=[],seen={};
+    pend.forEach(function(x){
+      var p=x[0],want=key(x[1]);if(!want||key(p.name)===want)return;
+      var all=state.players.filter(function(q){return q.id!==p.id;});
+      var hit=all.filter(function(q){return key(q.name)===want;});
+      if(hit.length>1)hit=hit.filter(function(q){return q.team===p.team;});
+      if(!hit.length){hit=all.filter(function(q){return q.team===p.team&&key(surOf(q.name))===want;});}
+      var q=hit.length===1?hit[0]:null;
+      if(q&&p.partner===q.id){return;}
+      if(!q||(p.partner&&p.partner!==q.id)||(q.partner&&q.partner!==p.id)){if(!seen[p.id]){ng.push(p.name);seen[p.id]=1;}return;}
+      p.partner=q.id;q.partner=p.id;ok++;
+    });
+    return {ok:ok,ng:ng};
+  }
   function inHistory(id){return state.rounds.some(function(r){return r.rest.indexOf(id)>=0||r.matches.some(function(m){return m.a.indexOf(id)>=0||m.b.indexOf(id)>=0;});});}
   function doGen(replace){
     var base=replace?state.rounds.slice(0,-1):state.rounds.slice(),n=replace?1:ui.batch,made=[],clash=0,i;
@@ -1038,7 +1053,7 @@ function calcStats(state){
       state.players=state.players.filter(function(q){return q.id!==id;});ui.modal=null;commit();
     },
     bulk:function(){
-      var lines=document.getElementById('bulk').value.split(/\r?\n/),n=0,skipped=0;
+      var lines=document.getElementById('bulk').value.split(/\r?\n/),n=0,skipped=0,pend=[];
       lines.forEach(function(line){
         var c=line.split(/[,\t、，]/).map(function(x){return x.trim();});
         if(!c[0])return;
@@ -1048,9 +1063,10 @@ function calcStats(state){
         var rf=/主審/.test(c[4]||'')?'U':/なし|不可|×|無/.test(c[4]||'')?'N':'L';
         var ev=/ダブ|複|^D/i.test(c[5]||'')?'D':/シン|単|^S/i.test(c[5]||'')?'S':'any';
         var ct=catFromText(c[6]||'');
-        if(addPlayer(c[0],c[1],lv,g,rf,ev,ct))n++;
+        if(addPlayer(c[0],c[1],lv,g,rf,ev,ct)){n++;if(c[7])pend.push([state.players[state.players.length-1],c[7]]);}
       });
-      if(n){flash=n+'人を登録しました。'+(skipped?'（見出しの行は読み飛ばしました）':'');commit();}else{flash=flash||'登録できる行がありませんでした。';render();}
+      var pr=linkPartners(pend);
+      if(n){flash=n+'人を登録しました。'+(skipped?'（見出しの行は読み飛ばしました）':'')+(pr.ok?'固定ペアを'+pr.ok+'組設定しました。':'')+(pr.ng.length?'⚠ 固定ペアの相手が見つからない、または別の人と組んでいるため設定できなかった人：'+pr.ng.join('、')+'（「編集」から設定してください）':'');commit();}else{flash=flash||'登録できる行がありませんでした。';render();}
     },
     'clear-sample':function(){state.players=[];state.rounds=[];state.cur=0;state.sample=false;state.seq=0;genMsg='';ui.tab='players';ss('bdm-tab','players');commit();},
     'reset-rounds':function(){confirmDo('対戦をすべて消す','全ラウンドの組み合わせと点数を消します。名簿は残ります。','消す',function(){state.rounds=[];state.cur=0;state.players.forEach(function(p){p.base=0;});genMsg='';commit();});},
