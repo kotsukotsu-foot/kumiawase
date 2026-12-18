@@ -3,7 +3,7 @@ var SAMPLE={"v":1,"rev":0,"seq":14,"name":"練習会","sample":true,"cur":0,"upd
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var PAGE_TITLE='バドミントン練習会 組み合わせ表';
 var SHARE_URL=(typeof location!=='undefined'?location.origin+location.pathname.replace(/index\.html$/,''):'');
-var VIEW_URL=SHARE_URL+'view.html';
+var VIEW_URL=SHARE_URL+'view.html',REF_URL=SHARE_URL+'ref.html';
 var DEF_PUB_URL='https://script.google.com/macros/s/AKfycbw_8vV4imUoW3ExRPHGYqoH66Qkq5PsGNgG5Ko_gA2Fg0kv0jW9MeF9E2uC1O2Kbra9/exec';
 function surOf(n){return String(n||'').trim().split(/[\s\u3000]+/)[0]||'';}
 function givenOf(n){var a=String(n||'').trim().split(/[\s\u3000]+/);return a.length>1?a[1]:'';}
@@ -339,8 +339,11 @@ function calcStats(state){
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));saveErr=false;}catch(e){saveErr=true;}}
   function commit(){state.rev=(state.rev||0)+1;state.updated=Date.now();save();render();if(pub.auto&&pub.key){clearTimeout(pubTimer);pubTimer=setTimeout(function(){doPublish(false);},2500);}}
   var PKEY='kumiawase-pub-v1';
-  function loadPub(){var d={url:DEF_PUB_URL,key:'',auto:false,nameMode:'sur'};try{var p=JSON.parse(localStorage.getItem(PKEY)||'null');if(p)for(var k in p)d[k]=p[k];}catch(e){}if(!d.url)d.url=DEF_PUB_URL;return d;}
-  var pub=loadPub(),pubStat={state:'',at:0,msg:''},pubTimer=null,pubBusy=false,pubAgain=false;
+  function loadPub(){var d={url:DEF_PUB_URL,key:'',auto:false,nameMode:'sur'};try{var p=JSON.parse(localStorage.getItem(PKEY)||'null');if(p)for(var k in p)d[k]=p[k];}catch(e){}if(!d.url)d.url=DEF_PUB_URL;if(!d.sk)d.sk=newSk();return d;}
+  function newSk(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='',a=new Uint32Array(12);try{crypto.getRandomValues(a);}catch(e){for(var i=0;i<12;i++)a[i]=Math.random()*1e9;}for(var j=0;j<12;j++)o+=c.charAt(a[j]%c.length);return o;}
+  function refUrl(){return REF_URL+'#k='+pub.sk;}
+  var pub=loadPub();try{if(!JSON.parse(localStorage.getItem(PKEY)||'{}').sk)localStorage.setItem(PKEY,JSON.stringify(pub));}catch(e){}
+  var pubStat={state:'',at:0,msg:''},pubTimer=null,pubBusy=false,pubAgain=false;
   function savePub(){try{localStorage.setItem(PKEY,JSON.stringify(pub));}catch(e){}}
   function pubNames(){
     var base={},cnt={},out={};
@@ -368,7 +371,7 @@ function calcStats(state){
     if(!pub.url||!pub.key){pubStat={state:'err',at:Date.now(),msg:'設定の「会場で見せる」で公開キーを入れてください'};if(manual)render();else renderPubSt();return;}
     if(pubBusy){pubAgain=true;return;}
     pubBusy=true;pubStat={state:'busy',at:Date.now(),msg:''};renderPubSt();
-    var data=clear?null:buildPub(),body=JSON.stringify(clear?{key:pub.key,clear:true}:{key:pub.key,data:data});
+    var data=clear?null:buildPub(),body=JSON.stringify(clear?{key:pub.key,clear:true,sk:pub.sk}:{key:pub.key,data:data,sk:pub.sk});
     var ok=function(){pubBusy=false;pubStat={state:'ok',at:Date.now(),msg:clear?'見る用ページを空にしました':'公開済み'};fin();};
     var ng=function(m){pubBusy=false;pubStat={state:'err',at:Date.now(),msg:m};fin();};
     var fin=function(){renderPubSt();if(pubAgain){pubAgain=false;doPublish(false);}};
@@ -384,10 +387,68 @@ function calcStats(state){
       .then(function(j){if(j&&j.ok)ok();else ng(j&&j.error==='key'?'公開キーが違います':'公開できませんでした');})
       .catch(verify);
   }
+  // ---- コート係から届いたスコア ----
+  var IKEY='kumiawase-inbox-done',inbox=[],inboxErr='',pullBusy=false;
+  function doneIds(){try{return JSON.parse(localStorage.getItem(IKEY)||'{}')||{};}catch(e){return {};}}
+  function markDone(ids,how){
+    var d=doneIds(),now=Date.now();ids.forEach(function(id){d[id]=now;});
+    for(var k in d)if(now-d[k]>3*864e5)delete d[k];
+    try{localStorage.setItem(IKEY,JSON.stringify(d));}catch(e){}
+    inbox=inbox.filter(function(x){return ids.indexOf(x.id)<0;});
+    if(pub.url&&pub.key)fetch(pub.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:pub.key,act:'done',st:how,ids:ids})}).catch(function(){});
+  }
+  function pullScores(){
+    if(!pub.key||!pub.url||pullBusy||!state.rounds.length)return;
+    pullBusy=true;
+    fetch(pub.url+(pub.url.indexOf('?')<0?'?':'&')+'pull=1&k='+encodeURIComponent(pub.key)+'&t='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        pullBusy=false;
+        if(!j||!j.ok){inboxErr=j&&j.error==='key'?'公開キーが違うため、届いたスコアを受け取れません':'届いたスコアを受け取れませんでした（Google側の仕組みを新しくしたか確認してください）';}
+        else{var d=doneIds();inboxErr='';inbox=(j.items||[]).filter(function(x){return !d[x.id];});}
+        renderInbox();
+      }).catch(function(){pullBusy=false;inboxErr='ネットにつながらないため、届いたスコアを確認できません';renderInbox();});
+  }
+  function inboxGroups(){
+    var g={},order=[];
+    inbox.forEach(function(x){var k=x.ri+'|'+x.mi;if(!g[k]){g[k]=[];order.push(k);}g[k].push(x);});
+    return order.map(function(k){var l=g[k].sort(function(a,b){return String(a.at)<String(b.at)?-1:1;});return {last:l[l.length-1],older:l.slice(0,-1)};});
+  }
+  function inboxCheck(x){
+    var r=state.rounds[x.ri],mt=r&&r.matches[x.mi];
+    if(!mt)return {mt:null,warn:'この試合はもうありません（組み直した可能性）'};
+    var nm=pubNames(),f=function(ids){return ids.map(function(id){return (nm[id]||{n:'—'}).n;}).join('・');};
+    if(f(mt.a)!==x.a||f(mt.b)!==x.b)return {mt:mt,warn:'送られたあとに対戦が変わっています'};
+    return {mt:mt,warn:'',over:matchRes(mt).any};
+  }
+  function inboxHtml(){
+    if(!pub.key)return '';
+    var gs=inboxGroups();
+    if(!gs.length)return inboxErr?'<p class="small pub-err" style="margin:8px 0 0">⚠ '+esc(inboxErr)+'</p>':'';
+    var s='<div class="inbox"><b>コート係から届いたスコア（'+gs.length+'件）</b>',okAll=0;
+    gs.forEach(function(g){
+      var x=g.last,c=inboxCheck(x);if(!c.warn&&!c.over)okAll++;
+      s+='<div class="inb"><div><span class="small muted">第'+(x.ri+1)+'ラウンド・コート'+x.c+(g.older.length?'（送り直し'+g.older.length+'回）':'')+'</span><br><b>'+esc(x.a)+'</b>　'+esc(x.s.map(function(v){return v[0]+'-'+v[1];}).join('　'))+'　<b>'+esc(x.b)+'</b>'
+        +(c.warn?'<br><span class="pub-err">⚠ '+esc(c.warn)+'</span>':c.over?'<br><span class="small muted">※いま入っている点数を置き換えます</span>':'')+'</div>'
+        +'<div class="inb-b">'+(c.mt?'<button type="button" class="btn primary" data-act="inb-apply" data-id="'+esc(x.id)+'">反映</button>':'')+'<button type="button" class="btn" data-act="inb-drop" data-id="'+esc(x.id)+'">捨てる</button></div></div>';
+    });
+    if(okAll>1)s+='<div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="inb-all">問題のない'+okAll+'件をまとめて反映</button></div>';
+    return s+'</div>';
+  }
+  function renderInbox(){var e=document.getElementById('inbox');if(e)e.innerHTML=inboxHtml();}
+  function applyInbox(id){
+    var gs=inboxGroups(),g=null;gs.forEach(function(x){if(x.last.id===id)g=x;});if(!g)return false;
+    var x=g.last,c=inboxCheck(x);if(!c.mt)return false;
+    c.mt.scores=x.s.map(function(v){return [v[0],v[1]];});delete c.mt.sheet;
+    markDone([x.id].concat(g.older.map(function(o){return o.id;})),'apply');return true;
+  }
+  setInterval(function(){if(document.visibilityState==='visible')pullScores();},15000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pullScores();});
+  setTimeout(pullScores,1500);
   function pubCard(){
     if(!pub.key)return '';
     return '<section class="card pub"><div class="row"><b>会場で見せる</b><span id="pubst" class="small '+(pubStat.state==='err'?'pub-err':'muted')+'">'+esc(pubStText())+'</span></div>'
-      +'<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="pub">いまの対戦表を公開</button><button type="button" class="btn" data-act="pubqr">見る用のQR</button></div></section>';
+      +'<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="pub">いまの対戦表を公開</button><button type="button" class="btn" data-act="pubqr">見る用・コート係用のQR</button></div><div id="inbox">'+inboxHtml()+'</div></section>';
   }
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
@@ -726,6 +787,9 @@ function calcStats(state){
         +'<input class="in" readonly value="'+esc(VIEW_URL)+'" aria-label="見る用ページのURL">'
         +'<div class="acts"><a class="btn" href="https://line.me/R/share?text='+encodeURIComponent((state.name||'練習会')+' 対戦表（見るだけ）\n'+VIEW_URL)+'" target="_blank" rel="noopener">LINEで送る</a><button type="button" class="btn" data-act="copy-view">URLをコピー</button><button type="button" class="btn primary" data-act="print-view">会場に貼る紙を印刷</button></div>'
         +'<p class="small muted" style="margin:0">QRを読むと、最新の対戦表が見られます。LINEの中で開いても表示されます。</p>'
+        +'<h3 style="margin-top:18px">コート係用（スコアを入れる）</h3><div class="qr" id="qr2" aria-label="コート係用ページのQRコード"></div>'
+        +'<div class="acts"><button type="button" class="btn" data-act="copy-ref">URLをコピー</button><button type="button" class="btn primary" data-act="print-ref">コート係用の紙を印刷</button><button type="button" class="btn danger" data-act="ref-new">合言葉を作り直す</button></div>'
+        +'<p class="small muted" style="margin:0">コート係の大人にだけ渡してください。届いたスコアは「対戦表」の上に出るので、確かめてから「反映」を押します。使う前に一度「いまの対戦表を公開」を押してください。</p>'
         +'<div class="acts"><button type="button" class="btn" data-act="close">閉じる</button></div>';
     }else if(m.type==='print'){
       s+='<h3>印刷</h3><p class="small muted" style="margin:0">A4に収まる形で印刷用の画面を開きます。開いた画面の「印刷する」を押してください。</p>'
@@ -807,6 +871,13 @@ function calcStats(state){
   function swapIn(r,x,y){
     var seen=function(arr){for(var i=0;i<arr.length;i++){if(arr[i]===x)arr[i]=y;else if(arr[i]===y)arr[i]=x;}};
     r.matches.forEach(function(m){seen(m.a);seen(m.b);if(m.lines)seen(m.lines);if(m.ump===x)m.ump=y;else if(m.ump===y)m.ump=x;});seen(r.rest);
+  }
+  function printQr(text,h1,lead,foot,title){
+    var q='';if(window.QRCode){var d=document.createElement('div');try{new QRCode(d,{text:text,width:600,height:600,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});var c=d.querySelector('canvas');q=c?c.toDataURL('image/png'):'';}catch(e){}}
+    var css='@page{size:A4;margin:15mm}body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;text-align:center;color:#000}h1{font-size:30pt;margin:10mm 0 4mm}p{font-size:16pt;margin:3mm 0}img{width:120mm;height:120mm;margin:8mm auto;display:block}small{font-size:10pt;word-break:break-all}.bar{padding:8px}.bar button{font-size:14pt;padding:8px 20px}@media print{.bar{display:none}}';
+    var html='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body><div class="bar"><button onclick="window.print()">印刷する</button></div><h1>'+esc(h1)+'</h1><p>'+esc(lead)+'</p>'+(q?'<img src="'+q+'" alt="QRコード">':'')+'<p>'+esc(foot)+'</p>'+(text.indexOf('#k=')<0?'<small>'+esc(text)+'</small>':'')+'</body></html>';
+    var url=URL.createObjectURL(new Blob([html],{type:'text/html'}));var w=null;try{w=window.open(url,'_blank');}catch(e){}
+    if(!w){var a=document.createElement('a');a.href=url;a.download=title+'.html';document.body.appendChild(a);a.click();a.remove();flash='印刷用のファイルを保存しました。';render();}
   }
   function copyText(t,ok,title){
     var fb=function(){ui.modal={type:'text',title:title+'（長押しでコピーできます）',text:t};render();};
@@ -1010,17 +1081,17 @@ function calcStats(state){
     pubclear:function(){confirmDo('見る用ページを空にする','見る用ページに出ている対戦表を消します。この端末の名簿や対戦表は消えません。','空にする',function(){ui.modal=null;render();doPublish(true,true);});},
     pubqr:function(){
       ui.modal={type:'pubqr'};render();
-      var el=document.getElementById('qr');
-      try{if(el&&window.QRCode)new QRCode(el,{text:VIEW_URL,width:184,height:184,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});else if(el)el.style.display='none';}catch(e){el.style.display='none';}
+      [['qr',VIEW_URL],['qr2',refUrl()]].forEach(function(q){var el=document.getElementById(q[0]);
+      try{if(el&&window.QRCode)new QRCode(el,{text:q[1],width:184,height:184,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});else if(el)el.style.display='none';}catch(e){el.style.display='none';}});
     },
+    'inb-apply':function(el){if(applyInbox(el.dataset.id)){flash='届いたスコアを反映しました。';commit();if(!pub.auto)doPublish(false);}},
+    'inb-drop':function(el){var id=el.dataset.id,ids=[id];inboxGroups().forEach(function(g){if(g.last.id===id)g.older.forEach(function(o){ids.push(o.id);});});markDone(ids,'discard');renderInbox();},
+    'inb-all':function(){var n=0;inboxGroups().forEach(function(g){var c=inboxCheck(g.last);if(!c.warn&&!c.over&&applyInbox(g.last.id))n++;});if(n){flash=n+'件のスコアを反映しました。';commit();if(!pub.auto)doPublish(false);}},
+    'copy-ref':function(){copyText(refUrl(),'コート係用のURLをコピーしました。','コート係用のURL');},
+    'ref-new':function(){confirmDo('コート係用の合言葉を作り直す','いま配っているコート係用のQRでは、スコアを送れなくなります。新しいQRを配り直してください。','作り直す',function(){pub.sk=newSk();savePub();ui.modal=null;doPublish(true,false);});},
+    'print-ref':function(){printQr(refUrl(),'コート係用','スコアの入力はこちら','コート係の方だけが読み取ってください（参加者には見せないでください）','コート係用のQR');},
     'copy-view':function(){copyText(VIEW_URL,'見る用ページのURLをコピーしました。','見る用ページのURL');},
-    'print-view':function(){
-      var q='';if(window.QRCode){var d=document.createElement('div');try{new QRCode(d,{text:VIEW_URL,width:600,height:600,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});var c=d.querySelector('canvas');q=c?c.toDataURL('image/png'):'';}catch(e){}}
-      var css='@page{size:A4;margin:15mm}body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;text-align:center;color:#000}h1{font-size:30pt;margin:10mm 0 4mm}p{font-size:16pt;margin:3mm 0}img{width:120mm;height:120mm;margin:8mm auto;display:block}small{font-size:10pt;word-break:break-all}.bar{padding:8px}.bar button{font-size:14pt;padding:8px 20px}@media print{.bar{display:none}}';
-      var html='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>対戦表のQR</title><style>'+css+'</style></head><body><div class="bar"><button onclick="window.print()">印刷する</button></div><h1>'+esc(state.name||'練習会')+'</h1><p>対戦表・コート番号はこちら</p>'+(q?'<img src="'+q+'" alt="QRコード">':'')+'<p>スマホのカメラで読み取ってください</p><small>'+esc(VIEW_URL)+'</small></body></html>';
-      var url=URL.createObjectURL(new Blob([html],{type:'text/html'}));var w=null;try{w=window.open(url,'_blank');}catch(e){}
-      if(!w){var a=document.createElement('a');a.href=url;a.download='対戦表のQR.html';document.body.appendChild(a);a.click();a.remove();flash='印刷用のファイルを保存しました。';render();}
-    },
+    'print-view':function(){printQr(VIEW_URL,state.name||'練習会','対戦表・コート番号はこちら','スマホのカメラで読み取ってください','対戦表のQR');},
     'copy-round':function(el){
       var r=+el.dataset.r,t=roundText(r);
       if(navigator.share){navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')copyText(t,'第'+(r+1)+'ラウンドを文字でコピーしました。','第'+(r+1)+'ラウンド');});}

@@ -232,3 +232,6 @@ table.lvt input{width:48px;text-align:center;font-family:var(--font-num);font-si
 .lvF{background:#6b7a72}
 .gapw{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:4px;margin-top:3px;padding:1px 2px}
 .gapnote{margin:6px 0 0}
+.inbox{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.inb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.inb-b{display:flex;gap:6px;flex-shrink:0}
