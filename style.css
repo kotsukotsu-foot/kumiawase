@@ -228,3 +228,4 @@ table.lvt input{width:58px;text-align:center;font-family:var(--font-num);font-si
 .card.round{scroll-margin-top:64px}
 .pt.cat.cE1,.pt.cat.cE2,.pt.cat.cE3{background:var(--warn-soft);color:var(--warn)}
 @media print{.rjump{display:none!important}}
+.pub .row{justify-content:space-between}.pub-err{color:var(--danger);font-weight:600}
