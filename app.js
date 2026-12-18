@@ -13,17 +13,20 @@ function buildDoc(state,css,app){
   var S='<'+'script',E='<'+'/script>';
   return '<!DOCTYPE html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+PAGE_TITLE+'</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet"><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></'+'script><style id="css">'+css+'</style></head><body><div id="root"></div>'+S+' id="state" type="application/json">'+json+E+S+' id="app">'+app+E+'</body></html>';
 }
-var LEVELS=['A','B','C','D','E'];
-var LEVEL_NOTE={A:'県上位',B:'県ベスト8相当',C:'県2・3回戦相当',D:'県1回戦・初心者',E:'コーチ・社会人'};
+var LEVELS=['A','B','C','D','F','E'],LV4=['A','B','C','D','F'];
+var LEVEL_NOTE={A:'県上位',B:'県ベスト8相当',C:'県2・3回戦相当',D:'県1回戦相当',F:'初心者（競技歴1年未満）',E:'コーチ・社会人'};
 var MAX_PLAYERS=120;
 var CAT_NOTE={E1:'小1-2',E2:'小3-4',E3:'小5-6',J:'中学生',G:'一般'},CATS=['E1','E2','E3','J','G'];
-var LV_DEF={E1:{A:4,B:3,C:2,D:1},E2:{A:6,B:5,C:3,D:2},E3:{A:7,B:6,C:4,D:2},J:{A:8,B:7,C:6,D:4},G:{A:9,B:8,C:7,D:5}};
+var LV_DEF={E1:{A:4,B:3,C:2,D:1,F:1},E2:{A:6,B:5,C:3,D:2,F:1},E3:{A:7,B:6,C:4,D:2,F:1},J:{A:8,B:7,C:6,D:4,F:3},G:{A:9,B:8,C:7,D:5,F:4}};
+function lvLab(l){return l==='F'?'初':l;}
 function normCat(c){return CAT_NOTE[c]?c:c==='E'?'E3':'J';}
 function catFromText(t){t=String(t||'').replace(/[０-９]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);});if(/低学年/.test(t))return 'E1';if(/中学年/.test(t))return 'E2';if(/高学年/.test(t))return 'E3';if(/小/.test(t)){var d=(t.match(/[1-6]/g)||[]).map(Number);if(!d.length)return 'E3';var m=Math.max.apply(null,d);return m<=2?'E1':m<=4?'E2':'E3';}if(/一般|社会|大人|コーチ|大学|高校/.test(t))return 'G';return 'J';}
-function lvTable(st){var t=st.lvTable||{},o={};CATS.forEach(function(c){o[c]={};var tc=t[c]||(c==='E3'?t.E:null);['A','B','C','D'].forEach(function(l){var v=tc&&+tc[l];o[c][l]=v>=1&&v<=10?v:LV_DEF[c][l];});});return o;}
+function lvTable(st){var t=st.lvTable||{},o={};CATS.forEach(function(c){o[c]={};var tc=t[c]||(c==='E3'?t.E:null);LV4.forEach(function(l){var v=tc&&+tc[l];o[c][l]=v>=1&&v<=10?v:LV_DEF[c][l];});});return o;}
 function catOf(p){return normCat(p.cat);}
 function lvPts(p,st){var t=lvTable(st);if(p.level==='E')return t.G[st.eAs||'A'];return t[catOf(p)][p.level]||5;}
 function lvVal(p,st){return lvPts(p,st)/2;}
+function gapOf(m,byId,st){var av=function(ids){var t=0,n=0;ids.forEach(function(id){if(byId[id]){t+=lvPts(byId[id],st);n++;}});return n?t/n:0;};return Math.abs(av(m.a)-av(m.b));}
+function gapLim(st){var v=+st.gapWarn;return v>=1&&v<=9?v:3;}
 function catGrp(c){return c.charAt(0)==='E'?'E':c;}
 function catClash(x,y){var a=catGrp(catOf(x)),b=catGrp(catOf(y));return a!==b&&a!=='G'&&b!=='G';}
 function pkey(a,b){return a<b?a+'|'+b:b+'|'+a;}
@@ -325,6 +328,7 @@ function calcStats(state){
   if(state.settings.useRef===undefined){state.settings.useRef=true;state.settings.lines=1;}
   if(!state.settings.sCourts)state.settings.sCourts=1;
   if(state.settings.deuce===undefined)state.settings.deuce=true;
+  if(state.settings.gapWarn===undefined)state.settings.gapWarn='3';
   var wakeLock=null;
   var downloads=null;
   function curIdx(){var n=state.rounds.length;if(!n)return 0;var c=state.cur==null?n-1:state.cur;return Math.max(0,Math.min(n-1,c));}
@@ -388,7 +392,7 @@ function calcStats(state){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
   function hm(ts){if(!ts)return '';var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
-  function lvChip(l){return '<span class="lv lv'+l+'">'+l+'</span>';}
+  function lvChip(l){return '<span class="lv lv'+l+'">'+lvLab(l)+'</span>';}
   function plHtml(id,pickable,ri){
     var p=byId[id];if(!p)return '<span class="pl muted">（削除済み）</span>';
     var inner='<span class="pn">'+esc(p.name)+'</span>'+lvChip(p.level)+(p.team?'<span class="pt">'+esc(p.team)+'</span>':'');
@@ -405,9 +409,11 @@ function calcStats(state){
     var pk=function(id){return plHtml(id,pickable,ri);};
     var s='<article id="rd'+ri+'" class="card round'+(label==='cur'?' cur':'')+'"><header><h2>第'+(ri+1)+'ラウンド <span class="tag">'+(MODE_NOTE[r.mode]||'')+'</span>'+(label==='cur'?'<span class="tag now">進行中</span>':label==='next'?'<span class="tag wait">このあと</span>':'')+'</h2>';
     s+='<div class="racts"><button type="button" class="btn" data-act="copy-round" data-r="'+ri+'">送る</button>'+(canEdit&&latest?(scored?'':'<button type="button" class="btn" data-act="regen">組み直す</button>')+'<button type="button" class="btn danger" data-act="delround">削除</button>':'')+'</div>';
-    s+='</header>'+(pickable&&label!=='past'?'<p class="hint">名前を2人続けてタップすると入れ替えできます。</p>':'');
+    var gl=gapLim(state.settings),gw=state.settings.useLevel!==false&&+state.settings.gapWarn!==99;
+    var nw=(gw&&label!=='past')?r.matches.filter(function(m){return gapOf(m,byId,state.settings)>=gl;}).length:0;
+    s+='</header>'+(nw?'<p class="note gapnote">⚠ 力の差が大きい試合が'+nw+'つあります（コート番号の下に「⚠差」）。'+(pickable?'気になる試合は入れ替えてください。':'')+'</p>':'')+(pickable&&label!=='past'?'<p class="hint">名前を2人続けてタップすると入れ替えできます。</p>':'');
     r.matches.forEach(function(m,mi){
-      var res=matchRes(m),inner;
+      var res=matchRes(m),inner,warn=gw&&label!=='past'&&gapOf(m,byId,state.settings)>=gl;
       if(res.any){
         var gs=m.scores.filter(function(g){return g&&g[0]!=null&&g[1]!=null;}).map(function(g){return '<span>'+g[0]+'-'+g[1]+'</span>';}).join('');
         inner='<span class="sets">'+res.ga+'<i>-</i>'+res.gb+'</span><span class="pts">'+gs+'</span>';
@@ -416,7 +422,7 @@ function calcStats(state){
       var rf='';
       if(m.ump||(m.lines&&m.lines.length))rf='<div class="refs">'+(m.ump?'<span class="lab">主審</span>'+pk(m.ump):'')+(m.lines&&m.lines.length?'<span class="lab">線審</span>'+m.lines.map(pk).join(''):'')+'</div>';
       else if(state.settings.useRef&&label!=='past')rf='<div class="refs"><span class="lab">審判</span><span class="muted">休みの人で足りません（対戦者同士で）</span></div>';
-      s+='<div class="match"><div class="court"><small>コート</small><b>'+(mi+1)+'</b>'+(r.mode==='X'?'<em class="kind k'+(m.a.length===1?'S':'D')+'">'+(m.a.length===1?'単':'複')+'</em>':'')+'</div>'
+      s+='<div class="match"><div class="court"><small>コート</small><b>'+(mi+1)+'</b>'+(r.mode==='X'?'<em class="kind k'+(m.a.length===1?'S':'D')+'">'+(m.a.length===1?'単':'複')+'</em>':'')+(warn?'<em class="gapw" title="力の差が大きい試合">⚠差</em>':'')+'</div>'
         +'<div class="side'+(res.w==='a'?' win':'')+'">'+m.a.map(pk).join('')+'</div>'+sc
         +'<div class="side right'+(res.w==='b'?' win':'')+'">'+m.b.map(pk).join('')+'</div>'+rf
         +'<div class="mact"><button type="button" class="btn sheetbtn" data-act="sheet" data-r="'+ri+'" data-m="'+mi+'">'+sheetLabel(m)+'</button></div></div>';
@@ -464,7 +470,7 @@ function calcStats(state){
       s+='<section class="card"><form class="form" data-form="add">'
         +'<input class="in" id="a-name" placeholder="名前" maxlength="20" autocomplete="off" aria-label="名前">'
         +'<input class="in" id="a-team" placeholder="チーム" maxlength="20" list="teamlist" value="'+esc(ui.addTeam)+'" aria-label="チーム">'
-        +'<select class="in" id="a-level" aria-label="レベル">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(ui.addLevel===l?' selected':'')+'>'+l+'</option>';}).join('')+'</select>'
+        +'<select class="in" id="a-level" aria-label="レベル">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(ui.addLevel===l?' selected':'')+'>'+lvLab(l)+'</option>';}).join('')+'</select>'
         +'<select class="in" id="a-gender" aria-label="性別"><option value="">性別</option><option value="M"'+(ui.addGender==='M'?' selected':'')+'>男</option><option value="F"'+(ui.addGender==='F'?' selected':'')+'>女</option></select>'
         +'<select class="in" id="a-ref" aria-label="審判">'+['U','L','N'].map(function(v){return '<option value="'+v+'"'+(ui.addRef===v?' selected':'')+'>'+REF_NOTE[v]+'</option>';}).join('')+'</select>'
         +'<select class="in" id="a-cat" aria-label="区分">'+CATS.map(function(v){return '<option value="'+v+'"'+(ui.addCat===v?' selected':'')+'>区分：'+CAT_NOTE[v]+'</option>';}).join('')+'</select>'
@@ -522,11 +528,12 @@ function calcStats(state){
   function sel(key,opts){return '<select class="in" data-set="'+key+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(state.settings[key])===String(o[0])?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
   function lvTableHtml(){
     var st=state.settings,t=lvTable(st);
-    var s='<section class="card"><h2>レベルの換算（区分ごとの強さ）</h2><p class="small muted" style="margin:6px 0 10px">同じCでも、小学生の学年や中学生・一般で強さが違うため、区分ごとにA〜Dを1〜10の点数に置き換えて組みます。初期値は目安なので、コーチの感覚で直してください。数字が近い人同士が当たりやすくなります（「レベルを考慮」がオンのとき）。</p><div class="tw"><table class="lvt"><thead><tr><th class="l">区分</th>'+['A','B','C','D'].map(function(l){return '<th>'+lvChip(l)+'</th>';}).join('')+'</tr></thead><tbody>';
+    var s='<section class="card"><h2>レベルの換算（区分ごとの強さ）</h2><p class="small muted" style="margin:6px 0 10px">同じCでも、小学生の学年や中学生・一般で強さが違うため、区分ごとにA〜D・初心者（初）を1〜10の点数に置き換えて組みます。初期値は目安なので、コーチの感覚で直してください。数字が近い人同士が当たりやすくなります（「レベルを考慮」がオンのとき）。</p><div class="tw"><table class="lvt"><thead><tr><th class="l">区分</th>'+LV4.map(function(l){return '<th>'+lvChip(l)+'</th>';}).join('')+'</tr></thead><tbody>';
     CATS.forEach(function(c){
-      s+='<tr><th class="l">'+CAT_NOTE[c]+'</th>'+['A','B','C','D'].map(function(l){return '<td><input class="in" type="number" min="1" max="10" inputmode="numeric" data-lt="'+c+'-'+l+'" value="'+t[c][l]+'" aria-label="'+CAT_NOTE[c]+'の'+l+'の点数"></td>';}).join('')+'</tr>';
+      s+='<tr><th class="l">'+CAT_NOTE[c]+'</th>'+LV4.map(function(l){return '<td><input class="in" type="number" min="1" max="10" inputmode="numeric" data-lt="'+c+'-'+l+'" value="'+t[c][l]+'" aria-label="'+CAT_NOTE[c]+'の'+l+'の点数"></td>';}).join('')+'</tr>';
     });
     s+='</tbody></table></div><div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="lt-reset">初期値に戻す</button></div>';
+    s+='<div class="set"><div><b>力の差の印</b><p>対戦する両チームの強さ（上の点数の平均）の差がこれ以上の試合に、対戦表で「⚠差あり」と出します。当日はその試合だけ見直せば済みます。</p></div>'+sel('gapWarn',[['2','2点以上'],['3','3点以上'],['4','4点以上'],['99','出さない']])+'</div>';
     s+=tog('sepCat','小学生と中学生を同じ試合に入れない','対戦相手にもペアにもしません。一般（コーチなど）はどちらとも組みます。人数の都合で避けきれないときだけ混ざります。','切替');
     return s+'</section>';
   }
@@ -743,7 +750,7 @@ function calcStats(state){
       var cands=state.players.filter(function(q){return q.id!==p.id&&(!q.partner||q.partner===p.id);});
       s+='<h3>参加者の編集</h3><label class="f">名前<input class="in" id="e-name" maxlength="20" value="'+esc(p.name)+'"></label>'
         +'<label class="f">チーム<input class="in" id="e-team" maxlength="20" list="teamlist2" value="'+esc(p.team||'')+'"></label><datalist id="teamlist2">'+teams().map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'
-        +'<div class="grow2"><label class="f">レベル<select class="in" id="e-level">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(p.level===l?' selected':'')+'>'+l+'　'+LEVEL_NOTE[l]+'</option>';}).join('')+'</select></label>'
+        +'<div class="grow2"><label class="f">レベル<select class="in" id="e-level">'+LEVELS.map(function(l){return '<option value="'+l+'"'+(p.level===l?' selected':'')+'>'+lvLab(l)+'　'+LEVEL_NOTE[l]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">性別<select class="in" id="e-gender"><option value="">未設定</option><option value="M"'+(p.gender==='M'?' selected':'')+'>男</option><option value="F"'+(p.gender==='F'?' selected':'')+'>女</option></select></label></div>'
         +'<label class="f">区分<select class="in" id="e-cat">'+CATS.map(function(v){return '<option value="'+v+'"'+(catOf(p)===v?' selected':'')+'>'+CAT_NOTE[v]+'</option>';}).join('')+'</select></label>'
         +'<label class="f">種目<select class="in" id="e-ev">'+['any','D','S'].map(function(v){return '<option value="'+v+'"'+((p.ev||'any')===v?' selected':'')+'>'+EV_NOTE[v]+'</option>';}).join('')+'</select></label>'
@@ -965,7 +972,7 @@ function calcStats(state){
         var c=line.split(/[,\t、，]/).map(function(x){return x.trim();});
         if(!c[0])return;
         if(/^(名前|氏名|選手名|名|name)$/i.test(c[0])||c[2]==='レベル'){skipped++;return;}
-        var lv=(c[2]||'').toUpperCase().replace(/[Ａ-Ｅ]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);});
+        var lv=(c[2]||'').toUpperCase().replace(/[Ａ-Ｆ]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);});if(/初/.test(lv))lv='F';lv=lv.charAt(0);
         var g=/^(男|M|m)/.test(c[3]||'')?'M':/^(女|F|f)/.test(c[3]||'')?'F':'';
         var rf=/主審/.test(c[4]||'')?'U':/なし|不可|×|無/.test(c[4]||'')?'N':'L';
         var ev=/ダブ|複|^D/i.test(c[5]||'')?'D':/シン|単|^S/i.test(c[5]||'')?'S':'any';
@@ -978,7 +985,7 @@ function calcStats(state){
     'reset-rounds':function(){confirmDo('対戦をすべて消す','全ラウンドの組み合わせと点数を消します。名簿は残ります。','消す',function(){state.rounds=[];state.cur=0;state.players.forEach(function(p){p.base=0;});genMsg='';commit();});},
     'reset-all':function(){confirmDo('すべて消す','名簿・対戦・点数をすべて消します。元に戻せません。','すべて消す',function(){state.players=[];state.rounds=[];state.cur=0;state.sample=false;state.seq=0;genMsg='';commit();});},
     copy:function(){
-      var t='名前\tレベル\tチーム\t試合\t勝\t敗\tゲーム得\tゲーム失\t得点\t失点\tダブルス\tシングルス\t休み\t審判\n'+standings().map(function(x){return [x.p.name,x.p.level,x.p.team||'',x.mp,x.w,x.l,x.gf,x.ga,x.pf,x.pa,x.nd,x.ns,x.rest,x.ref].join('\t');}).join('\n');
+      var t='名前\tレベル\tチーム\t試合\t勝\t敗\tゲーム得\tゲーム失\t得点\t失点\tダブルス\tシングルス\t休み\t審判\n'+standings().map(function(x){return [x.p.name,lvLab(x.p.level),x.p.team||'',x.mp,x.w,x.l,x.gf,x.ga,x.pf,x.pa,x.nd,x.ns,x.rest,x.ref].join('\t');}).join('\n');
       var fb=function(){ui.modal={type:'text',title:'成績表（コピーして使えます）',text:t};render();};
       try{navigator.clipboard.writeText(t).then(function(){flash='成績表をコピーしました。表計算ソフトにそのまま貼り付けられます。';render();},fb);}catch(e){fb();}
     },
